@@ -1,0 +1,3419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#070B14">
+    <meta name="application-name" content="GymLog">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="GymLog">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>GymLog — Трекер тренировок</title>
+    <!-- Встроенная векторная иконка приложения (до генерации PNG-иконок манифеста) -->
+    <link id="pwaSvgIcon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230F172A'/%3E%3Cstop offset='100%25' stop-color='%23070B14'/%3E%3C/linearGradient%3E%3ClinearGradient id='bl' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233B82F6'/%3E%3Cstop offset='100%25' stop-color='%234F46E5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Ccircle cx='256' cy='256' r='190' fill='url(%23bl)' opacity='0.22'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='%233B82F6' stroke-width='16'/%3E%3Crect x='144' y='238' width='224' height='36' rx='18' fill='%23F8FAFC'/%3E%3Crect x='118' y='184' width='40' height='144' rx='16' fill='%2360A5FA'/%3E%3Crect x='354' y='184' width='40' height='144' rx='16' fill='%2360A5FA'/%3E%3Crect x='84' y='210' width='26' height='92' rx='12' fill='%233B82F6'/%3E%3Crect x='402' y='210' width='26' height='92' rx='12' fill='%233B82F6'/%3E%3C/svg%3E">
+    <link id="pwaAppleIcon" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #070B14;
+            color: #F8FAFC;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .glass-bar {
+            background: rgba(11, 17, 32, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        /* Безопасные отступы для полноэкранного режима PWA на Android и iPhone */
+        .safe-top {
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-[100dvh] bg-[#070B14] text-slate-100 select-none">
+
+    <!-- ==================== ВЕРХНЯЯ ПАНЕЛЬ ==================== -->
+    <header class="glass-bar safe-top border-b border-slate-800/90 px-4 py-3 flex items-center justify-between gap-2 shrink-0 z-20">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-black text-base shadow-lg shadow-blue-500/25 shrink-0">
+                G
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-sm font-extrabold text-white tracking-tight leading-none truncate">GymLog</h1>
+                <p id="headerSubtitle" class="text-[11px] text-slate-400 mt-1 truncate">Дневник силовых тренировок</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Кнопка установки PWA (автоматически появляется, если Chrome готов установить приложение) -->
+            <button id="btnInstallPwa" type="button" title="Установить на телефон" class="hidden px-2.5 py-1.5 rounded-xl bg-blue-500/20 border border-blue-400/50 text-xs font-extrabold text-blue-300 flex items-center gap-1 active:scale-95 transition">
+                <span>📲</span>
+                <span>Установить</span>
+            </button>
+            <!-- Таймер отдыха -->
+            <button id="btnHeaderRestTimer" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-blue-400/50 text-xs font-mono font-bold text-slate-300 flex items-center gap-1.5 active:scale-95 transition">
+                <span>⏱</span>
+                <span id="headerRestText">Отдых</span>
+            </button>
+            <!-- Резервная копия -->
+            <button id="btnOpenBackup" type="button" title="Резервная копия" class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-slate-600 text-slate-300 flex items-center justify-center active:scale-95 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== ОСНОВНАЯ ПРОКРУЧИВАЕМАЯ ОБЛАСТЬ ==================== -->
+    <main class="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 pb-24">
+        <div class="max-w-xl mx-auto space-y-4">
+
+            <!-- ========== ВКЛАДКА 1: ТРЕНИРОВКА ========== -->
+            <section id="tabWorkout" class="space-y-4">
+                <!-- Экран ожидания (нет активной тренировки) -->
+                <div id="workoutIdleView" class="space-y-4">
+                    <!-- Мини-сводка -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 text-center">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">За 7 дней</div>
+                            <div id="idleWeekCount" class="text-xl font-extrabold text-blue-400 font-mono mt-0.5">0</div>
+                        </div>
+                        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 text-center">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Всего</div>
+                            <div id="idleTotalCount" class="text-xl font-extrabold text-white font-mono mt-0.5">0</div>
+                        </div>
+                        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 text-center">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Последняя</div>
+                            <div id="idleLastDate" class="text-xs font-bold text-sky-300 mt-2 truncate">—</div>
+                        </div>
+                    </div>
+
+                    <!-- Главная синяя кнопка старта -->
+                    <button id="btnStartEmptyWorkout" type="button" class="w-full py-4 px-5 rounded-3xl bg-gradient-to-r from-blue-500 via-blue-600 to-indigo-600 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 hover:brightness-110 active:scale-[0.98] transition flex items-center justify-between">
+                        <div class="text-left">
+                            <div class="text-base font-black leading-tight text-white">Начать тренировку</div>
+                            <div class="text-xs font-medium text-blue-100/90 mt-0.5">Выбирайте упражнения в зале по 3D-фото</div>
+                        </div>
+                        <span class="w-10 h-10 rounded-2xl bg-white/20 text-white flex items-center justify-center text-xl font-black shrink-0">+</span>
+                    </button>
+
+                    <!-- Программы и свои шаблоны -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+                            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Программы и шаблоны</h2>
+                            <button id="btnOpenCreateTemplate" type="button" class="px-3 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/40 text-blue-300 text-xs font-bold hover:bg-blue-500/25 active:scale-95 transition">
+                                + Создать шаблон
+                            </button>
+                        </div>
+                        <div id="templatesContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- Активная тренировка -->
+                <div id="workoutActiveView" class="hidden space-y-3.5">
+                    <!-- Карточка шапки тренировки -->
+                    <div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-3.5 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <input id="activeWorkoutName" type="text" placeholder="Название тренировки" class="bg-transparent text-base font-extrabold text-white focus:outline-none focus:border-b focus:border-blue-400 w-full min-w-0 pr-2 select-text">
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button id="btnSaveActiveAsTemplate" type="button" title="Сохранить как шаблон программы" class="px-2.5 py-1.5 rounded-xl bg-blue-500/15 border border-blue-400/35 text-blue-300 text-xs font-bold hover:bg-blue-500/25 active:scale-95 transition">
+                                    💾 Шаблон
+                                </button>
+                                <button id="btnCancelWorkout" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold hover:bg-rose-500/25 active:scale-95 transition">
+                                    Отмена
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-center">
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-semibold uppercase">Время</div>
+                                <div id="activeDurationText" class="text-sm font-mono font-extrabold text-blue-400 mt-0.5">00:00</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-semibold uppercase">Подходы</div>
+                                <div id="activeSetsCount" class="text-sm font-mono font-extrabold text-white mt-0.5">0 / 0</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-semibold uppercase">Тоннаж</div>
+                                <div id="activeVolumeText" class="text-sm font-mono font-extrabold text-emerald-400 mt-0.5">0 кг</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Список упражнений в текущей тренировке -->
+                    <div id="activeExercisesContainer" class="space-y-3"></div>
+
+                    <!-- Действия внизу активной тренировки -->
+                    <div class="space-y-2.5 pt-1">
+                        <button id="btnAddExerciseToWorkout" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-slate-900 border border-dashed border-blue-500/50 text-blue-300 font-bold text-sm hover:bg-slate-800/90 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                            <span class="text-lg leading-none">+</span>
+                            <span>Добавить упражнение</span>
+                        </button>
+
+                        <button id="btnFinishWorkout" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.98] transition">
+                            ✓ Завершить и сохранить тренировку
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== ВКЛАДКА 2: ИСТОРИЯ ========== -->
+            <section id="tabHistory" class="hidden space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-base font-extrabold text-white">История тренировок</h2>
+                    <span id="historyBadgeCount" class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-mono text-slate-400">0</span>
+                </div>
+                <div id="historyListContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- ========== ВКЛАДКА 3: ПРОГРЕСС ========== -->
+            <section id="tabProgress" class="hidden space-y-3.5">
+                <div class="px-1">
+                    <h2 class="text-base font-extrabold text-white">Прогресс и рекорды</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Выберите упражнение, чтобы увидеть рост рабочих весов</p>
+                </div>
+
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 space-y-2.5">
+                    <label for="progressExerciseSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Упражнение</label>
+                    <select id="progressExerciseSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-blue-400"></select>
+                </div>
+
+                <!-- Карточки рекордов -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Макс. вес</div>
+                        <div id="statMaxWeight" class="text-base font-extrabold text-emerald-400 font-mono mt-1">—</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Макс. повт.</div>
+                        <div id="statMaxReps" class="text-base font-extrabold text-blue-400 font-mono mt-1">—</div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 text-center">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Сессий</div>
+                        <div id="statSessionsCount" class="text-base font-extrabold text-amber-300 font-mono mt-1">0</div>
+                    </div>
+                </div>
+
+                <!-- График прогресса -->
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="chartTitleLabel" class="text-xs font-bold text-slate-300">Динамика результата</span>
+                        <span id="chartUnitLabel" class="text-[10px] font-mono text-blue-400">кг</span>
+                    </div>
+                    <div id="progressChartHost" class="w-full h-48 flex items-center justify-center"></div>
+                </div>
+
+                <!-- Последние записи по упражнению -->
+                <div id="progressLogsList" class="space-y-2"></div>
+            </section>
+
+            <!-- ========== ВКЛАДКА 4: БАЗА УПРАЖНЕНИЙ ========== -->
+            <section id="tabLibrary" class="hidden space-y-3">
+                <div class="flex items-center justify-between gap-2 px-1">
+                    <div>
+                        <h2 class="text-base font-extrabold text-white">База упражнений</h2>
+                        <p class="text-[11px] text-slate-400">3D-модели и ваши фото тренажёров</p>
+                    </div>
+                    <button id="btnOpenCreateExercise" type="button" class="px-3.5 py-2 rounded-xl bg-blue-500 text-white font-extrabold text-xs hover:bg-blue-400 active:scale-95 transition shrink-0">
+                        + Своё
+                    </button>
+                </div>
+
+                <input id="libSearchInput" type="text" placeholder="Поиск упражнения..." class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 select-text">
+                <div id="libMuscleChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+                <div id="libraryListContainer" class="space-y-2"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ==================== НИЖНЯЯ НАВИГАЦИЯ ==================== -->
+    <nav class="glass-bar safe-bottom border-t border-slate-800/90 px-2 py-2 shrink-0 z-20">
+        <div class="max-w-xl mx-auto grid grid-cols-4 gap-1">
+            <button data-nav-tab="workout" type="button" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-blue-400 bg-blue-500/15 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M4 10v4M20 10v4M7 8v8M17 8v8"/></svg>
+                <span class="text-[10px] font-bold">Тренировка</span>
+            </button>
+            <button data-nav-tab="history" type="button" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                <span class="text-[10px] font-bold">История</span>
+            </button>
+            <button data-nav-tab="progress" type="button" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span class="text-[10px] font-bold">Прогресс</span>
+            </button>
+            <button data-nav-tab="library" type="button" class="nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-400 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span class="text-[10px] font-bold">База</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: ВЫБОР УПРАЖНЕНИЯ (3D-СЕТКА / СПИСОК) ==================== -->
+    <div id="modalPickExercise" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-lg p-4 h-[86dvh] max-h-[86dvh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800 shrink-0">
+                <h3 id="pickerModalTitle" class="text-base font-extrabold text-white">Выбрать упражнение</h3>
+                <div class="flex items-center gap-2">
+                    <button id="btnCreateNewFromPicker" type="button" class="px-3 py-1.5 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold active:scale-95 transition">
+                        + Своё
+                    </button>
+                    <button id="btnClosePicker" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+                </div>
+            </div>
+
+            <div class="mt-3 space-y-2.5 shrink-0">
+                <div class="flex items-center gap-2">
+                    <input id="pickerSearchInput" type="text" placeholder="Найти по названию..." class="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 select-text">
+                    <button id="btnTogglePickerView" type="button" class="h-[42px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-blue-300 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <span id="pickerViewIcon">☰</span>
+                        <span id="pickerViewLabel">Список</span>
+                    </button>
+                </div>
+                <div id="pickerMuscleChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+
+            <!-- Изолированный скролл-контейнер: карточки никогда не сжимаются даже при 30+ упражнениях -->
+            <div id="pickerExercisesScroll" class="mt-2.5 flex-1 min-h-0 overflow-y-auto pr-0.5">
+                <div id="pickerExercisesList" class="grid grid-cols-2 gap-2.5 pb-6"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: КОНСТРУКТОР ШАБЛОНА ПРОГРАММЫ ==================== -->
+    <div id="modalTemplateEditor" class="hidden fixed inset-0 z-30 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-lg p-4 h-[86dvh] max-h-[86dvh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800 shrink-0">
+                <div>
+                    <h3 id="tplModalTitle" class="text-base font-extrabold text-white">Новый шаблон программы</h3>
+                    <p class="text-[11px] text-slate-400">Выберите упражнения и количество подходов</p>
+                </div>
+                <button id="btnCloseTemplateEditor" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+                <div class="sm:col-span-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Название программы</label>
+                    <input id="tplNameInput" type="text" placeholder="Например: Верх тела — Понедельник" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 select-text">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Метка / День</label>
+                    <input id="tplTagInput" type="text" placeholder="Мой шаблон" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 select-text">
+                </div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between shrink-0">
+                <span class="text-xs font-bold text-slate-300">Упражнений: <span id="tplExercisesCount" class="text-white font-mono">0</span> • Подходов: <span id="tplTotalSetsCount" class="text-blue-400 font-mono">0</span></span>
+                <button id="btnAddExToTemplate" type="button" class="px-3 py-1.5 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold hover:bg-blue-500/30 active:scale-95 transition">
+                    + Добавить упр.
+                </button>
+            </div>
+
+            <div class="mt-2.5 flex-1 min-h-0 overflow-y-auto pr-0.5">
+                <div id="tplExercisesList" class="space-y-2 pb-4"></div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex gap-2 shrink-0">
+                <button id="btnDeleteTemplate" type="button" class="hidden px-3.5 py-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-xs hover:bg-rose-500/25 active:scale-95 transition">
+                    Удалить
+                </button>
+                <button id="btnSaveTemplate" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-extrabold text-sm hover:brightness-110 active:scale-[0.98] transition">
+                    Сохранить программу
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: 3D-ПРОСМОТР И ФОТО ТРЕНАЖЁРА ==================== -->
+    <div id="modalExercisePhoto" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm p-4 space-y-3.5 shadow-2xl">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <span id="photoModalMuscle" class="inline-block px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 text-[10px] font-bold mb-1">Грудь</span>
+                    <h3 id="photoModalTitle" class="text-base font-extrabold text-white leading-snug">Упражнение</h3>
+                </div>
+                <button id="btnClosePhotoModal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center shrink-0">✕</button>
+            </div>
+
+            <div class="relative w-full h-64 rounded-2xl bg-[#0B1222] border border-slate-800 overflow-hidden touch-none">
+                <div id="photoModalStage" class="w-full h-full flex items-center justify-center"></div>
+                <div id="photo3DHint" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-slate-950/80 border border-slate-700/80 text-[10px] font-semibold text-slate-300 pointer-events-none whitespace-nowrap">
+                    👆 Потяните пальцем, чтобы вращать 3D
+                </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 text-center leading-relaxed">
+                Живая 3D-демонстрация техники. Вы также можете сфотографировать конкретный тренажёр в своём зале.
+            </p>
+
+            <div class="space-y-2">
+                <button id="btnUploadPhotoForExercise" type="button" class="w-full py-3 px-4 rounded-2xl bg-blue-500 text-white font-extrabold text-xs hover:bg-blue-400 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                    <span>📷</span>
+                    <span id="btnUploadPhotoLabel">Загрузить своё фото тренажёра</span>
+                </button>
+                <div class="flex gap-2">
+                    <button id="btnRestoreDefaultDiagram" type="button" class="hidden flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition">
+                        ↺ Вернуть 3D-модель
+                    </button>
+                    <button id="btnAddFromPhotoModal" type="button" class="hidden flex-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition">
+                        + Добавить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input id="exercisePhotoFileInput" type="file" accept="image/*" class="hidden">
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ СВОЕГО УПРАЖНЕНИЯ ==================== -->
+    <div id="modalCreateExercise" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md p-4 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                <h3 class="text-base font-extrabold text-white">Новое упражнение</h3>
+                <button id="btnCloseCreateExercise" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Название</label>
+                    <input id="newExNameInput" type="text" placeholder="Например: Жим в тренажёре Хаммер" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-400 select-text">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Группа мышц</label>
+                    <select id="newExMuscleSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-400">
+                        <option value="Грудь">Грудь</option>
+                        <option value="Спина">Спина</option>
+                        <option value="Ноги">Ноги</option>
+                        <option value="Плечи">Плечи</option>
+                        <option value="Руки">Руки</option>
+                        <option value="Пресс">Пресс</option>
+                        <option value="Всё тело">Всё тело</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1.5">Тип нагрузки</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnNewExWeighted" type="button" class="py-2.5 rounded-xl bg-blue-500/20 border border-blue-400 text-blue-300 text-xs font-bold transition">
+                            🏋️ С весом (кг)
+                        </button>
+                        <button id="btnNewExBodyweight" type="button" class="py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-400 text-xs font-bold transition">
+                            🤸 Свой вес
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-950/80 border border-slate-800 p-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div id="newExPhotoPreview" class="w-12 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-500 overflow-hidden shrink-0 text-sm font-bold">
+                            3D
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white">Фото тренажёра</div>
+                            <div class="text-[10px] text-slate-400 truncate">Необязательно (иначе будет 3D)</div>
+                        </div>
+                    </div>
+                    <button id="btnPickNewExPhoto" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 text-xs font-bold shrink-0">
+                        📷 Фото
+                    </button>
+                </div>
+            </div>
+
+            <button id="btnSaveNewExercise" type="button" class="w-full py-3 rounded-2xl bg-blue-500 text-white font-extrabold text-sm hover:bg-blue-400 active:scale-[0.98] transition">
+                Сохранить упражнение
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: ТАЙМЕР ОТДЫХА ==================== -->
+    <div id="modalRestTimer" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-5 text-center space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-white">Таймер отдыха</h3>
+                <button id="btnCloseRestModal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+
+            <div id="restModalDisplay" class="text-5xl font-black font-mono text-blue-400 tracking-wider py-2">01:30</div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+                <button data-rest-preset="60" type="button" class="rest-preset-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">1:00</button>
+                <button data-rest-preset="90" type="button" class="rest-preset-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">1:30</button>
+                <button data-rest-preset="120" type="button" class="rest-preset-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">2:00</button>
+                <button data-rest-preset="180" type="button" class="rest-preset-btn py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">3:00</button>
+            </div>
+
+            <div class="flex items-center justify-center gap-2">
+                <button id="btnRestMinus15" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300 active:scale-95">−15с</button>
+                <button id="btnRestToggleRun" type="button" class="flex-1 py-2.5 rounded-xl bg-blue-500 text-white font-extrabold text-xs active:scale-95">Старт</button>
+                <button id="btnRestPlus15" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300 active:scale-95">+15с</button>
+            </div>
+
+            <label class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs text-slate-300 cursor-pointer">
+                <span>Автозапуск после галочки подхода</span>
+                <input id="chkAutoRest" type="checkbox" class="w-4 h-4 accent-blue-500">
+            </label>
+        </div>
+    </div>
+
+    <!-- ==================== МОДАЛЬНОЕ ОКНО: РЕЗЕРВНАЯ КОПИЯ ==================== -->
+    <div id="modalBackup" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md p-4 space-y-3.5 shadow-2xl">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                <h3 class="text-base font-extrabold text-white">Резервная копия данных</h3>
+                <button id="btnCloseBackup" type="button" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Все ваши тренировки, программы, 3D-настройки и фото хранятся на устройстве. Вы можете скопировать JSON-бэкап или восстановить данные.
+            </p>
+            <button id="btnCopyBackup" type="button" class="w-full py-2.5 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 font-bold text-xs hover:bg-blue-500/30 transition">
+                📋 Скопировать резервную копию (JSON)
+            </button>
+            <div class="space-y-1.5">
+                <textarea id="restoreBackupTextarea" rows="3" placeholder="Вставьте ранее сохранённый JSON сюда..." class="w-full rounded-xl bg-slate-950 border border-slate-700 p-2.5 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-400 select-text"></textarea>
+                <button id="btnRestoreBackup" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-xs hover:bg-emerald-500/30 transition">
+                    ↺ Восстановить из JSON
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== УНИВЕРСАЛЬНЫЙ ДИАЛОГ ==================== -->
+    <div id="modalDialog" class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-5 text-center space-y-3 shadow-2xl">
+            <div id="dialogEmoji" class="text-3xl">💪</div>
+            <h3 id="dialogTitle" class="text-base font-extrabold text-white">Заголовок</h3>
+            <p id="dialogBody" class="text-xs text-slate-300 leading-relaxed"></p>
+            <div id="dialogActions" class="flex gap-2 pt-1"></div>
+        </div>
+    </div>
+
+    <!-- ==================== ТОСТ-УВЕДОМЛЕНИЕ ==================== -->
+    <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 -translate-y-2 transition-all duration-300">
+        <div id="toastText" class="px-4 py-2 rounded-full bg-slate-900/95 border border-blue-400/50 text-xs font-bold text-blue-200 shadow-xl whitespace-nowrap">
+            Готово
+        </div>
+    </div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ==================== 1. БАЗА УПРАЖНЕНИЙ И ПРОГРАММ ====================
+    const STORAGE_KEY = 'gymlog_tracker_v3';
+    const MUSCLE_GROUPS = ['Все', 'Грудь', 'Спина', 'Ноги', 'Плечи', 'Руки', 'Пресс', 'Всё тело'];
+
+    const DEFAULT_EXERCISES = [
+        // Грудь
+        { id: 'ex_bench', name: 'Жим штанги лёжа', muscle: 'Грудь', usesWeight: true },
+        { id: 'ex_incline_db', name: 'Жим гантелей на наклонной', muscle: 'Грудь', usesWeight: true },
+        { id: 'ex_chest_fly', name: 'Сведение рук в тренажёре (Бабочка)', muscle: 'Грудь', usesWeight: true },
+        { id: 'ex_pushups', name: 'Отжимания от пола', muscle: 'Грудь', usesWeight: false },
+        { id: 'ex_dips', name: 'Отжимания на брусьях', muscle: 'Грудь', usesWeight: false },
+        // Спина
+        { id: 'ex_pullups', name: 'Подтягивания на турнике', muscle: 'Спина', usesWeight: false },
+        { id: 'ex_lat_pulldown', name: 'Тяга верхнего блока к груди', muscle: 'Спина', usesWeight: true },
+        { id: 'ex_cable_row', name: 'Тяга горизонтального блока', muscle: 'Спина', usesWeight: true },
+        { id: 'ex_barbell_row', name: 'Тяга штанги в наклоне', muscle: 'Спина', usesWeight: true },
+        { id: 'ex_db_row', name: 'Тяга гантели одной рукой', muscle: 'Спина', usesWeight: true },
+        { id: 'ex_hyperext', name: 'Гиперэкстензия', muscle: 'Спина', usesWeight: false },
+        // Ноги
+        { id: 'ex_squat', name: 'Приседания со штангой', muscle: 'Ноги', usesWeight: true },
+        { id: 'ex_leg_press', name: 'Жим ногами в тренажёре', muscle: 'Ноги', usesWeight: true },
+        { id: 'ex_rdl', name: 'Румынская тяга', muscle: 'Ноги', usesWeight: true },
+        { id: 'ex_lunges', name: 'Выпады с гантелями', muscle: 'Ноги', usesWeight: true },
+        { id: 'ex_leg_ext', name: 'Разгибание ног в тренажёре', muscle: 'Ноги', usesWeight: true },
+        { id: 'ex_leg_curl', name: 'Сгибание ног лёжа', muscle: 'Ноги', usesWeight: true },
+        { id: 'ex_bw_squat', name: 'Приседания со своим весом', muscle: 'Ноги', usesWeight: false },
+        // Плечи
+        { id: 'ex_ohp', name: 'Жим гантелей сидя', muscle: 'Плечи', usesWeight: true },
+        { id: 'ex_lat_raise', name: 'Махи гантелями в стороны', muscle: 'Плечи', usesWeight: true },
+        { id: 'ex_face_pull', name: 'Тяга каната к лицу', muscle: 'Плечи', usesWeight: true },
+        // Руки
+        { id: 'ex_bicep_curl', name: 'Подъём гантелей на бицепс', muscle: 'Руки', usesWeight: true },
+        { id: 'ex_barbell_curl', name: 'Подъём штанги на бицепс', muscle: 'Руки', usesWeight: true },
+        { id: 'ex_hammer_curl', name: 'Молотки с гантелями', muscle: 'Руки', usesWeight: true },
+        { id: 'ex_tricep_push', name: 'Разгибание на трицепс в блоке', muscle: 'Руки', usesWeight: true },
+        { id: 'ex_french_press', name: 'Французский жим лёжа', muscle: 'Руки', usesWeight: true },
+        // Пресс
+        { id: 'ex_crunches', name: 'Скручивания на пресс', muscle: 'Пресс', usesWeight: false },
+        { id: 'ex_leg_raise', name: 'Подъём ног в висе', muscle: 'Пресс', usesWeight: false },
+        { id: 'ex_plank', name: 'Планка (секунды)', muscle: 'Пресс', usesWeight: false },
+        // Всё тело
+        { id: 'ex_deadlift', name: 'Становая тяга', muscle: 'Всё тело', usesWeight: true },
+        { id: 'ex_burpees', name: 'Бёрпи', muscle: 'Всё тело', usesWeight: false }
+    ];
+
+    const DEFAULT_TEMPLATES = [
+        {
+            id: 'tpl_push',
+            name: 'Грудь и трицепс',
+            tag: 'Жимовой день',
+            color: 'from-blue-500/20 to-indigo-500/5 border-blue-500/30',
+            items: [
+                { exerciseId: 'ex_bench', sets: 4, targetReps: '10' },
+                { exerciseId: 'ex_incline_db', sets: 3, targetReps: '12' },
+                { exerciseId: 'ex_chest_fly', sets: 3, targetReps: '12' },
+                { exerciseId: 'ex_tricep_push', sets: 3, targetReps: '12' }
+            ]
+        },
+        {
+            id: 'tpl_pull',
+            name: 'Спина и бицепс',
+            tag: 'Тяговой день',
+            color: 'from-sky-500/20 to-cyan-500/5 border-sky-500/30',
+            items: [
+                { exerciseId: 'ex_lat_pulldown', sets: 4, targetReps: '10' },
+                { exerciseId: 'ex_cable_row', sets: 3, targetReps: '12' },
+                { exerciseId: 'ex_db_row', sets: 3, targetReps: '10' },
+                { exerciseId: 'ex_bicep_curl', sets: 3, targetReps: '12' }
+            ]
+        },
+        {
+            id: 'tpl_legs',
+            name: 'Ноги и плечи',
+            tag: 'Нижний блок',
+            color: 'from-amber-500/20 to-orange-500/5 border-amber-500/30',
+            items: [
+                { exerciseId: 'ex_squat', sets: 4, targetReps: '8' },
+                { exerciseId: 'ex_leg_press', sets: 3, targetReps: '12' },
+                { exerciseId: 'ex_ohp', sets: 3, targetReps: '10' },
+                { exerciseId: 'ex_lat_raise', sets: 3, targetReps: '15' }
+            ]
+        },
+        {
+            id: 'tpl_bw',
+            name: 'Турник и свой вес',
+            tag: 'Без железа',
+            color: 'from-purple-500/20 to-fuchsia-500/5 border-purple-500/30',
+            items: [
+                { exerciseId: 'ex_pullups', sets: 4, targetReps: '8' },
+                { exerciseId: 'ex_dips', sets: 3, targetReps: '10' },
+                { exerciseId: 'ex_pushups', sets: 3, targetReps: '15' },
+                { exerciseId: 'ex_leg_raise', sets: 3, targetReps: '12' }
+            ]
+        }
+    ];
+
+    const TEMPLATE_GRADIENTS = [
+        'from-blue-500/20 to-indigo-500/5 border-blue-500/30',
+        'from-sky-500/20 to-cyan-500/5 border-sky-500/30',
+        'from-emerald-500/20 to-teal-500/5 border-emerald-500/30',
+        'from-amber-500/20 to-orange-500/5 border-amber-500/30',
+        'from-purple-500/20 to-fuchsia-500/5 border-purple-500/30'
+    ];
+
+    const MUSCLE_ACCENTS = {
+        'Грудь': { stroke: '#34d399', hex: 0x10b981 },
+        'Спина': { stroke: '#38bdf8', hex: 0x0ea5e9 },
+        'Ноги': { stroke: '#fbbf24', hex: 0xf59e0b },
+        'Плечи': { stroke: '#a78bfa', hex: 0x8b5cf6 },
+        'Руки': { stroke: '#fb7185', hex: 0xf43f5e },
+        'Пресс': { stroke: '#2dd4bf', hex: 0x14b8a6 },
+        'Всё тело': { stroke: '#fb923c', hex: 0xf97316 }
+    };
+
+    // ==================== 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ ====================
+    function cloneDefaultTemplates() {
+        return DEFAULT_TEMPLATES.map(t => ({
+            ...t,
+            items: t.items.map(it => ({ ...it }))
+        }));
+    }
+
+    let appState = {
+        exercises: DEFAULT_EXERCISES.map(e => ({ ...e })),
+        templates: cloneDefaultTemplates(),
+        history: [],
+        activeWorkout: null,
+        settings: {
+            autoRest: true,
+            defaultRestSec: 90
+        }
+    };
+
+    const uiState = {
+        currentTab: 'workout',
+        pickerMuscle: 'Все',
+        libMuscle: 'Все',
+        pickerViewMode: 'grid',
+        pickerTargetMode: 'workout',
+        editingTemplate: null,
+        createExUsesWeight: true,
+        newExPhotoData: null,
+        returnToPickerAfterCreate: false,
+        photoModalExerciseId: null,
+        photoModalAllowAdd: false,
+        photoUploadTarget: null
+    };
+
+    const restTimer = {
+        remaining: 90,
+        running: false,
+        intervalId: null
+    };
+
+    let workoutClockInterval = null;
+
+    // ==================== 3. ЗВУК И ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+    let audioCtx = null;
+    function playBeep(freq = 660, dur = 0.12, vol = 0.06) {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!audioCtx) audioCtx = new Ctx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+        } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function formatMMSS(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const mins = Math.floor(s / 60);
+        const secs = s % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatDateShort(ts) {
+        if (!ts) return '—';
+        try {
+            return new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+        } catch (_) {
+            return '—';
+        }
+    }
+
+    function formatDateFull(ts) {
+        if (!ts) return '—';
+        try {
+            return new Date(ts).toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'long',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (_) {
+            return '—';
+        }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        document.getElementById('toastText').textContent = msg;
+        box.classList.remove('opacity-0', '-translate-y-2');
+        box.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            box.classList.remove('opacity-100', 'translate-y-0');
+            box.classList.add('opacity-0', '-translate-y-2');
+        }, 2500);
+    }
+
+    function showDialog({ emoji = '💪', title = '', bodyHtml = '', actions = [{ label: 'Понятно', primary: true }] }) {
+        document.getElementById('dialogEmoji').textContent = emoji;
+        document.getElementById('dialogTitle').textContent = title;
+        document.getElementById('dialogBody').innerHTML = bodyHtml;
+
+        const box = document.getElementById('dialogActions');
+        box.innerHTML = '';
+        actions.forEach(act => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = act.label;
+            btn.className = act.danger
+                ? 'flex-1 py-2.5 px-3 rounded-xl bg-rose-500 text-white font-bold text-xs hover:bg-rose-400 active:scale-95 transition'
+                : act.primary
+                    ? 'flex-1 py-2.5 px-3 rounded-xl bg-blue-500 text-white font-extrabold text-xs hover:bg-blue-400 active:scale-95 transition'
+                    : 'flex-1 py-2.5 px-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs hover:bg-slate-700 active:scale-95 transition';
+            btn.onclick = () => {
+                document.getElementById('modalDialog').classList.add('hidden');
+                if (typeof act.onClick === 'function') act.onClick();
+            };
+            box.appendChild(btn);
+        });
+
+        document.getElementById('modalDialog').classList.remove('hidden');
+    }
+
+    function saveState() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (_) {
+            showToast('Память заполнена: попробуйте удалить лишние фото');
+        }
+    }
+
+    function loadState() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('gymlog_tracker_v2') || localStorage.getItem('gymlog_tracker_v1');
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') return;
+
+            const byId = new Map();
+            DEFAULT_EXERCISES.forEach(e => byId.set(e.id, { ...e }));
+            if (Array.isArray(parsed.exercises)) {
+                parsed.exercises.forEach(e => {
+                    if (!e || !e.id) return;
+                    const base = byId.get(e.id);
+                    byId.set(e.id, base ? { ...base, ...e } : { ...e });
+                });
+            }
+            appState.exercises = Array.from(byId.values());
+
+            if (Array.isArray(parsed.templates) && parsed.templates.length > 0) {
+                appState.templates = parsed.templates.map(t => ({
+                    id: t.id || `tpl_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                    name: t.name || 'Программа',
+                    tag: t.tag || 'Мой шаблон',
+                    color: t.color || TEMPLATE_GRADIENTS[0],
+                    items: Array.isArray(t.items)
+                        ? t.items.map(it => ({
+                            exerciseId: it.exerciseId,
+                            sets: Math.max(1, Math.min(12, parseInt(it.sets, 10) || 3)),
+                            targetReps: it.targetReps != null ? String(it.targetReps) : ''
+                        }))
+                        : []
+                }));
+            } else {
+                appState.templates = cloneDefaultTemplates();
+            }
+
+            appState.history = Array.isArray(parsed.history) ? parsed.history : [];
+            appState.activeWorkout = parsed.activeWorkout || null;
+            if (parsed.settings) {
+                appState.settings = { ...appState.settings, ...parsed.settings };
+            }
+        } catch (_) {
+            appState.exercises = DEFAULT_EXERCISES.map(e => ({ ...e }));
+            appState.templates = cloneDefaultTemplates();
+        }
+    }
+
+    // ==================== 4. 3D-ДВИЖОК УПРАЖНЕНИЙ (THREE.JS) + FALLBACK SVG + ФОТО ====================
+    function getFallbackSvg(ex) {
+        const theme = MUSCLE_ACCENTS[ex && ex.muscle] || MUSCLE_ACCENTS['Грудь'];
+        const safeId = escapeHtml(ex ? ex.id : 'x');
+        return `
+            <svg viewBox="0 0 160 120" class="w-full h-full block">
+                <defs>
+                    <radialGradient id="g_${safeId}" cx="50%" cy="45%" r="55%">
+                        <stop offset="0%" stop-color="${theme.stroke}" stop-opacity="0.28"/>
+                        <stop offset="100%" stop-color="#0B1222" stop-opacity="1"/>
+                    </radialGradient>
+                </defs>
+                <rect width="160" height="120" fill="url(#g_${safeId})"/>
+                <ellipse cx="80" cy="98" rx="46" ry="9" fill="none" stroke="${theme.stroke}" stroke-opacity="0.4" stroke-width="2"/>
+                <circle cx="80" cy="36" r="9" fill="#94a3b8"/>
+                <rect x="67" y="48" width="26" height="26" rx="6" fill="${theme.stroke}"/>
+                <line x1="50" y1="54" x2="110" y2="54" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+                <rect x="40" y="43" width="8" height="22" rx="3" fill="${theme.stroke}"/>
+                <rect x="112" y="43" width="8" height="22" rx="3" fill="${theme.stroke}"/>
+                <line x1="73" y1="74" x2="70" y2="96" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+                <line x1="87" y1="74" x2="90" y2="96" stroke="#64748b" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+        `;
+    }
+
+    const Exercise3DEngine = (() => {
+        const thumbCache = new Map();
+        const renderQueue = [];
+        let isProcessingQueue = false;
+        let thumbRenderer = null;
+        let liveState = null;
+
+        function isAvailable() {
+            return typeof THREE !== 'undefined';
+        }
+
+        function lerp(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function disposeSceneTree(obj) {
+            if (!obj) return;
+            obj.traverse((child) => {
+                if (child.geometry) {
+                    try { child.geometry.dispose(); } catch (_) {}
+                }
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach(m => { try { m.dispose(); } catch (_) {} });
+                }
+            });
+        }
+
+        function createStudioScene(accentHex) {
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b1222);
+
+            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.9);
+            scene.add(hemi);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+            keyLight.position.set(3.2, 5.4, 4.2);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(accentHex, 1.2);
+            rimLight.position.set(-3.6, 3.0, -3.2);
+            scene.add(rimLight);
+
+            const fillLight = new THREE.PointLight(0x38bdf8, 0.45, 14);
+            fillLight.position.set(2.5, 1.5, -2.5);
+            scene.add(fillLight);
+
+            const floor = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.65, 1.75, 0.1, 32),
+                new THREE.MeshStandardMaterial({ color: 0x131d33, roughness: 0.55, metalness: 0.35 })
+            );
+            floor.position.y = -0.05;
+            scene.add(floor);
+
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(1.5, 0.026, 10, 44),
+                new THREE.MeshStandardMaterial({
+                    color: accentHex,
+                    emissive: accentHex,
+                    emissiveIntensity: 0.95,
+                    roughness: 0.2
+                })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.01;
+            scene.add(ring);
+
+            return scene;
+        }
+
+        function buildAthlete3D(muscleGroup, accentHex) {
+            const root = new THREE.Group();
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.25 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.35 });
+            const activeMat = new THREE.MeshStandardMaterial({
+                color: accentHex,
+                emissive: accentHex,
+                emissiveIntensity: 0.55,
+                roughness: 0.26,
+                metalness: 0.22
+            });
+
+            const isChest = muscleGroup === 'Грудь';
+            const isBack = muscleGroup === 'Спина';
+            const isLegs = muscleGroup === 'Ноги' || muscleGroup === 'Всё тело';
+            const isShoulders = muscleGroup === 'Плечи';
+            const isArms = muscleGroup === 'Руки';
+            const isAbs = muscleGroup === 'Пресс';
+
+            const pelvis = new THREE.Group();
+            pelvis.position.set(0, 0.92, 0);
+            root.add(pelvis);
+
+            pelvis.add(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.2), darkMat));
+
+            const torso = new THREE.Group();
+            torso.position.set(0, 0.08, 0);
+            pelvis.add(torso);
+
+            const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.24, 12), isAbs ? activeMat : baseMat);
+            waist.position.y = 0.14;
+            torso.add(waist);
+
+            const chest = new THREE.Mesh(
+                new THREE.BoxGeometry(0.4, 0.32, 0.22),
+                (isChest || isBack || muscleGroup === 'Всё тело') ? activeMat : baseMat
+            );
+            chest.position.y = 0.4;
+            torso.add(chest);
+
+            if (isChest) {
+                const pec = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), activeMat);
+                pec.position.set(0, 0.44, 0.11);
+                torso.add(pec);
+            }
+            if (isBack) {
+                const lats = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.24, 0.08), activeMat);
+                lats.position.set(0, 0.42, -0.11);
+                torso.add(lats);
+            }
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.1, 10), baseMat);
+            neck.position.y = 0.6;
+            torso.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), baseMat);
+            head.position.y = 0.74;
+            torso.add(head);
+
+            function makeArm(side) {
+                const shoulder = new THREE.Group();
+                shoulder.position.set(side * 0.26, 0.51, 0);
+                torso.add(shoulder);
+
+                shoulder.add(new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), isShoulders ? activeMat : baseMat));
+
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.05, 0.3, 10), isArms ? activeMat : baseMat);
+                upperArm.position.y = -0.16;
+                shoulder.add(upperArm);
+
+                const elbow = new THREE.Group();
+                elbow.position.y = -0.31;
+                shoulder.add(elbow);
+
+                elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 8), darkMat));
+
+                const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.038, 0.28, 10), isArms ? activeMat : baseMat);
+                forearm.position.y = -0.14;
+                elbow.add(forearm);
+
+                const hand = new THREE.Group();
+                hand.position.y = -0.3;
+                hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), darkMat));
+                elbow.add(hand);
+
+                return { shoulder, elbow, hand };
+            }
+
+            function makeLeg(side) {
+                const hip = new THREE.Group();
+                hip.position.set(side * 0.11, -0.06, 0);
+                pelvis.add(hip);
+
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.064, 0.42, 10), isLegs ? activeMat : darkMat);
+                thigh.position.y = -0.22;
+                hip.add(thigh);
+
+                const knee = new THREE.Group();
+                knee.position.y = -0.43;
+                hip.add(knee);
+
+                knee.add(new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), baseMat));
+
+                const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.042, 0.4, 10), isLegs ? activeMat : baseMat);
+                calf.position.y = -0.2;
+                knee.add(calf);
+
+                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.18), darkMat);
+                foot.position.set(0, -0.42, 0.045);
+                knee.add(foot);
+
+                return { hip, knee };
+            }
+
+            return {
+                root,
+                pelvis,
+                torso,
+                leftArm: makeArm(-1),
+                rightArm: makeArm(1),
+                leftLeg: makeLeg(-1),
+                rightLeg: makeLeg(1)
+            };
+        }
+
+        function makeBarbell(accentHex, plateRadius = 0.23, barLen = 1.45) {
+            const g = new THREE.Group();
+            const steel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+            const plateMat = new THREE.MeshStandardMaterial({
+                color: accentHex,
+                emissive: accentHex,
+                emissiveIntensity: 0.2,
+                roughness: 0.32,
+                metalness: 0.35
+            });
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, barLen, 10), steel);
+            bar.rotation.z = Math.PI / 2;
+            g.add(bar);
+
+            [-barLen * 0.39, barLen * 0.39].forEach(px => {
+                const p1 = new THREE.Mesh(new THREE.CylinderGeometry(plateRadius, plateRadius, 0.06, 18), plateMat);
+                p1.rotation.z = Math.PI / 2;
+                p1.position.x = px;
+                const p2 = new THREE.Mesh(new THREE.CylinderGeometry(plateRadius * 0.78, plateRadius * 0.78, 0.05, 16), steel);
+                p2.rotation.z = Math.PI / 2;
+                p2.position.x = px + (px > 0 ? 0.065 : -0.065);
+                g.add(p1, p2);
+            });
+            return g;
+        }
+
+        function makeDumbbell(accentHex) {
+            const g = new THREE.Group();
+            const steel = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.25 });
+            const plateMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.35, metalness: 0.3 });
+            const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22, 8), steel);
+            grip.rotation.z = Math.PI / 2;
+            g.add(grip);
+            [-0.1, 0.1].forEach(px => {
+                const end = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 12), plateMat);
+                end.rotation.z = Math.PI / 2;
+                end.position.x = px;
+                g.add(end);
+            });
+            return g;
+        }
+
+        function makeBench(inclineAngle = 0) {
+            const g = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+            const padMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+
+            const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.38), frameMat);
+            leg1.position.set(0, 0.22, 0.45);
+            const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.38), frameMat);
+            leg2.position.set(0, 0.22, -0.45);
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.0), frameMat);
+            rail.position.set(0, 0.4, 0);
+            g.add(leg1, leg2, rail);
+
+            if (inclineAngle > 0.05) {
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.09, 0.42), padMat);
+                seat.position.set(0, 0.48, 0.34);
+                const back = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.09, 0.78), padMat);
+                back.position.set(0, 0.48 + Math.sin(inclineAngle) * 0.36, 0.1 - Math.cos(inclineAngle) * 0.36);
+                back.rotation.x = inclineAngle;
+                g.add(seat, back);
+            } else {
+                const pad = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.1, 1.24), padMat);
+                pad.position.set(0, 0.48, 0);
+                g.add(pad);
+            }
+            return g;
+        }
+
+        function makeRackFrame(height = 2.05) {
+            const g = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.3 });
+            const barMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+
+            [-0.58, 0.58].forEach(px => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, height, 0.08), frameMat);
+                post.position.set(px, height / 2, 0);
+                const base = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.85), frameMat);
+                base.position.set(px, 0.03, 0);
+                g.add(post, base);
+            });
+            const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.24, 10), barMat);
+            topBar.rotation.z = Math.PI / 2;
+            topBar.position.y = height - 0.05;
+            g.add(topBar);
+            return g;
+        }
+
+        function makeCableTower(accentHex) {
+            const g = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32 });
+            const stackMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.4, metalness: 0.3 });
+
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 2.05, 0.3), frameMat);
+            pillar.position.set(0, 1.025, 0);
+            const stack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.75, 0.24), stackMat);
+            stack.position.set(0, 0.55, 0.05);
+            const topArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.65), frameMat);
+            topArm.position.set(0, 2.0, 0.25);
+            g.add(pillar, stack, topArm);
+            return g;
+        }
+
+        function buildExerciseRig(ex) {
+            const theme = MUSCLE_ACCENTS[ex.muscle] || MUSCLE_ACCENTS['Грудь'];
+            const scene = createStudioScene(theme.hex);
+            const rigGroup = new THREE.Group();
+            scene.add(rigGroup);
+
+            const a = buildAthlete3D(ex.muscle, theme.hex);
+            rigGroup.add(a.root);
+
+            let updatePose = () => {};
+            let camPos = [2.15, 1.65, 2.35];
+            let lookAt = [0, 0.95, 0];
+            const id = ex.id;
+
+            if (id === 'ex_bench') {
+                rigGroup.add(makeBench(0));
+                const bar = makeBarbell(theme.hex, 0.22, 1.45);
+                rigGroup.add(bar);
+                a.pelvis.position.set(0, 0.62, 0.18);
+                a.pelvis.rotation.x = -Math.PI / 2;
+                a.leftLeg.hip.rotation.x = 1.25; a.rightLeg.hip.rotation.x = 1.25;
+                a.leftLeg.knee.rotation.x = 1.35; a.rightLeg.knee.rotation.x = 1.35;
+                updatePose = (p) => {
+                    bar.position.set(0, lerp(0.84, 1.22, p), -0.2);
+                    a.leftArm.shoulder.rotation.x = -Math.PI / 2;
+                    a.rightArm.shoulder.rotation.x = -Math.PI / 2;
+                    a.leftArm.shoulder.rotation.z = lerp(-0.55, -0.18, p);
+                    a.rightArm.shoulder.rotation.z = lerp(0.55, 0.18, p);
+                    a.leftArm.elbow.rotation.z = lerp(1.15, 0.2, p);
+                    a.rightArm.elbow.rotation.z = lerp(-1.15, -0.2, p);
+                };
+                camPos = [2.1, 1.5, 2.0]; lookAt = [0, 0.72, 0];
+            } else if (id === 'ex_incline_db') {
+                rigGroup.add(makeBench(0.68));
+                a.leftArm.hand.add(makeDumbbell(theme.hex));
+                a.rightArm.hand.add(makeDumbbell(theme.hex));
+                a.pelvis.position.set(0, 0.62, 0.25);
+                a.torso.rotation.x = -0.68;
+                a.leftLeg.hip.rotation.x = -1.25; a.rightLeg.hip.rotation.x = -1.25;
+                a.leftLeg.knee.rotation.x = 1.3; a.rightLeg.knee.rotation.x = 1.3;
+                updatePose = (p) => {
+                    a.leftArm.shoulder.rotation.x = lerp(-1.2, -2.55, p);
+                    a.rightArm.shoulder.rotation.x = lerp(-1.2, -2.55, p);
+                    a.leftArm.shoulder.rotation.z = lerp(-0.45, -0.15, p);
+                    a.rightArm.shoulder.rotation.z = lerp(0.45, 0.15, p);
+                    a.leftArm.elbow.rotation.x = lerp(-1.2, -0.15, p);
+                    a.rightArm.elbow.rotation.x = lerp(-1.2, -0.15, p);
+                };
+                camPos = [2.05, 1.55, 2.15]; lookAt = [0, 0.82, 0];
+            } else if (id === 'ex_chest_fly') {
+                const tower = makeCableTower(theme.hex);
+                tower.position.set(0, 0, -0.45);
+                rigGroup.add(tower);
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.42), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+                seat.position.set(0, 0.48, 0.05);
+                rigGroup.add(seat);
+                const armMat = new THREE.MeshStandardMaterial({ color: theme.hex, metalness: 0.5, roughness: 0.3 });
+                const flyArmL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.08), armMat);
+                const flyArmR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.08), armMat);
+                rigGroup.add(flyArmL, flyArmR);
+                a.pelvis.position.set(0, 0.62, 0.02);
+                a.leftLeg.hip.rotation.x = -1.4; a.rightLeg.hip.rotation.x = -1.4;
+                a.leftLeg.knee.rotation.x = 1.4; a.rightLeg.knee.rotation.x = 1.4;
+                updatePose = (p) => {
+                    a.leftArm.shoulder.rotation.z = -1.45; a.rightArm.shoulder.rotation.z = 1.45;
+                    a.leftArm.shoulder.rotation.y = lerp(-0.15, 1.15, p);
+                    a.rightArm.shoulder.rotation.y = lerp(0.15, -1.15, p);
+                    a.leftArm.elbow.rotation.y = 0.45; a.rightArm.elbow.rotation.y = -0.45;
+                    flyArmL.position.set(lerp(-0.68, -0.18, p), 1.12, lerp(0.05, 0.58, p));
+                    flyArmR.position.set(lerp(0.68, 0.18, p), 1.12, lerp(0.05, 0.58, p));
+                };
+                camPos = [1.9, 1.55, 2.25]; lookAt = [0, 0.92, 0];
+            } else if (id === 'ex_pushups') {
+                const mat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.03, 1.75), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+                mat.position.y = 0.015;
+                rigGroup.add(mat);
+                updatePose = (p) => {
+                    a.pelvis.position.set(0, lerp(0.24, 0.48, p), -0.1);
+                    a.pelvis.rotation.x = lerp(1.42, 1.16, p);
+                    a.leftArm.shoulder.rotation.x = -1.3; a.rightArm.shoulder.rotation.x = -1.3;
+                    a.leftArm.shoulder.rotation.z = lerp(-0.5, -0.15, p);
+                    a.rightArm.shoulder.rotation.z = lerp(0.5, 0.15, p);
+                    a.leftArm.elbow.rotation.x = lerp(-1.35, -0.1, p);
+                    a.rightArm.elbow.rotation.x = lerp(-1.35, -0.1, p);
+                };
+                camPos = [2.1, 1.1, 1.9]; lookAt = [0, 0.35, 0.1];
+            } else if (id === 'ex_dips') {
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.3 });
+                [-0.4, 0.4].forEach(px => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 10), frameMat);
+                    post.position.set(px, 0.575, -0.25);
+                    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 10), frameMat);
+                    rail.rotation.x = Math.PI / 2;
+                    rail.position.set(px, 1.14, 0.12);
+                    rigGroup.add(post, rail);
+                });
+                a.leftLeg.knee.rotation.x = 1.25; a.rightLeg.knee.rotation.x = 1.25;
+                updatePose = (p) => {
+                    a.pelvis.position.set(0, lerp(0.75, 1.05, p), 0.12);
+                    a.torso.rotation.x = 0.18;
+                    a.leftArm.shoulder.rotation.x = lerp(0.65, 0.05, p);
+                    a.rightArm.shoulder.rotation.x = lerp(0.65, 0.05, p);
+                    a.leftArm.shoulder.rotation.z = -0.2; a.rightArm.shoulder.rotation.z = 0.2;
+                    a.leftArm.elbow.rotation.x = lerp(-1.35, -0.1, p);
+                    a.rightArm.elbow.rotation.x = lerp(-1.35, -0.1, p);
+                };
+                camPos = [2.1, 1.5, 2.05]; lookAt = [0, 1.0, 0];
+            } else if (id === 'ex_pullups') {
+                rigGroup.add(makeRackFrame(2.12));
+                updatePose = (p) => {
+                    a.pelvis.position.set(0, lerp(0.92, 1.32, p), 0);
+                    a.leftArm.shoulder.rotation.x = -Math.PI; a.rightArm.shoulder.rotation.x = -Math.PI;
+                    a.leftArm.shoulder.rotation.z = lerp(-0.22, -0.85, p);
+                    a.rightArm.shoulder.rotation.z = lerp(0.22, 0.85, p);
+                    a.leftArm.elbow.rotation.z = lerp(0.12, 1.45, p);
+                    a.rightArm.elbow.rotation.z = lerp(-0.12, -1.45, p);
+                    a.leftLeg.knee.rotation.x = 0.7; a.rightLeg.knee.rotation.x = 0.7;
+                };
+                camPos = [2.15, 1.65, 2.45]; lookAt = [0, 1.2, 0];
+            } else if (id === 'ex_lat_pulldown') {
+                const tower = makeCableTower(theme.hex);
+                tower.position.set(0, 0, -0.45);
+                rigGroup.add(tower);
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+                seat.position.set(0, 0.48, 0.1);
+                rigGroup.add(seat);
+                const latBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 10), new THREE.MeshStandardMaterial({ color: theme.hex, metalness: 0.7, roughness: 0.25 }));
+                latBar.rotation.z = Math.PI / 2;
+                rigGroup.add(latBar);
+                a.pelvis.position.set(0, 0.62, 0.12);
+                a.leftLeg.hip.rotation.x = -1.45; a.rightLeg.hip.rotation.x = -1.45;
+                a.leftLeg.knee.rotation.x = 1.45; a.rightLeg.knee.rotation.x = 1.45;
+                updatePose = (p) => {
+                    latBar.position.set(0, lerp(1.75, 1.22, p), 0.12);
+                    a.torso.rotation.x = lerp(-0.08, -0.22, p);
+                    a.leftArm.shoulder.rotation.x = -Math.PI; a.rightArm.shoulder.rotation.x = -Math.PI;
+                    a.leftArm.shoulder.rotation.z = lerp(-0.25, -0.95, p);
+                    a.rightArm.shoulder.rotation.z = lerp(0.25, 0.95, p);
+                    a.leftArm.elbow.rotation.z = lerp(0.15, 1.35, p);
+                    a.rightArm.elbow.rotation.z = lerp(-0.15, -1.35, p);
+                };
+                camPos = [2.1, 1.65, 2.35]; lookAt = [0, 1.05, 0];
+            } else if (id === 'ex_cable_row') {
+                const tower = makeCableTower(theme.hex);
+                tower.position.set(0, 0, 0.85);
+                tower.rotation.y = Math.PI;
+                rigGroup.add(tower);
+                const bench = makeBench(0);
+                bench.position.set(0, -0.1, -0.15);
+                rigGroup.add(bench);
+                const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 6), new THREE.MeshBasicMaterial({ color: theme.hex }));
+                cable.rotation.x = Math.PI / 2;
+                cable.position.set(0, 0.78, 0.35);
+                rigGroup.add(cable);
+                a.pelvis.position.set(0, 0.5, -0.35);
+                a.leftLeg.hip.rotation.x = -1.45; a.rightLeg.hip.rotation.x = -1.45;
+                a.leftLeg.knee.rotation.x = 0.25; a.rightLeg.knee.rotation.x = 0.25;
+                updatePose = (p) => {
+                    a.torso.rotation.x = lerp(0.22, -0.12, p);
+                    a.leftArm.shoulder.rotation.x = lerp(-1.3, 0.35, p);
+                    a.rightArm.shoulder.rotation.x = lerp(-1.3, 0.35, p);
+                    a.leftArm.elbow.rotation.x = lerp(-0.15, -1.45, p);
+                    a.rightArm.elbow.rotation.x = lerp(-0.15, -1.45, p);
+                };
+                camPos = [2.25, 1.4, 1.7]; lookAt = [0, 0.75, 0.1];
+            } else if (id === 'ex_barbell_row' || id === 'ex_rdl' || id === 'ex_deadlift') {
+                const bar = makeBarbell(theme.hex, id === 'ex_deadlift' ? 0.27 : 0.21, 1.45);
+                rigGroup.add(bar);
+                updatePose = (p) => {
+                    if (id === 'ex_barbell_row') {
+                        a.pelvis.position.set(0, 0.88, 0);
+                        a.torso.rotation.x = 0.85;
+                        a.leftLeg.hip.rotation.x = -0.3; a.rightLeg.hip.rotation.x = -0.3;
+                        a.leftLeg.knee.rotation.x = 0.35; a.rightLeg.knee.rotation.x = 0.35;
+                        bar.position.set(0, lerp(0.56, 0.9, p), 0.36);
+                        a.leftArm.shoulder.rotation.x = lerp(-0.8, 0.25, p);
+                        a.rightArm.shoulder.rotation.x = lerp(-0.8, 0.25, p);
+                        a.leftArm.elbow.rotation.x = lerp(-0.15, -1.3, p);
+                        a.rightArm.elbow.rotation.x = lerp(-0.15, -1.3, p);
+                    } else if (id === 'ex_rdl') {
+                        a.pelvis.position.set(0, lerp(0.88, 0.94, p), 0);
+                        a.torso.rotation.x = lerp(1.05, 0.08, p);
+                        a.leftLeg.hip.rotation.x = lerp(-0.15, 0, p); a.rightLeg.hip.rotation.x = lerp(-0.15, 0, p);
+                        a.leftLeg.knee.rotation.x = lerp(0.18, 0.05, p); a.rightLeg.knee.rotation.x = lerp(0.18, 0.05, p);
+                        a.leftArm.shoulder.rotation.x = lerp(-0.95, 0, p); a.rightArm.shoulder.rotation.x = lerp(-0.95, 0, p);
+                        bar.position.set(0, lerp(0.45, 0.78, p), lerp(0.32, 0.16, p));
+                    } else {
+                        a.pelvis.position.set(0, lerp(0.62, 0.95, p), 0);
+                        a.torso.rotation.x = lerp(0.85, 0.04, p);
+                        a.leftLeg.hip.rotation.x = lerp(-1.0, 0, p); a.rightLeg.hip.rotation.x = lerp(-1.0, 0, p);
+                        a.leftLeg.knee.rotation.x = lerp(1.05, 0.05, p); a.rightLeg.knee.rotation.x = lerp(1.05, 0.05, p);
+                        a.leftArm.shoulder.rotation.x = lerp(-0.8, 0, p); a.rightArm.shoulder.rotation.x = lerp(-0.8, 0, p);
+                        bar.position.set(0, lerp(0.28, 0.78, p), lerp(0.26, 0.16, p));
+                    }
+                };
+                camPos = [2.2, 1.45, 2.0]; lookAt = [0, 0.85, 0.1];
+            } else if (id === 'ex_db_row') {
+                const bench = makeBench(0);
+                bench.position.set(-0.22, 0, 0);
+                rigGroup.add(bench);
+                a.rightArm.hand.add(makeDumbbell(theme.hex));
+                a.pelvis.position.set(0.05, 0.82, -0.15);
+                a.torso.rotation.x = 1.15;
+                a.leftLeg.hip.rotation.x = -1.2; a.leftLeg.knee.rotation.x = 1.4;
+                a.leftArm.shoulder.rotation.x = -1.15;
+                updatePose = (p) => {
+                    a.rightArm.shoulder.rotation.x = lerp(-1.1, 0.1, p);
+                    a.rightArm.elbow.rotation.x = lerp(-0.1, -1.35, p);
+                };
+                camPos = [2.15, 1.35, 1.85]; lookAt = [0, 0.72, 0];
+            } else if (id === 'ex_hyperext') {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.12), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.35 }));
+                post.position.set(0, 0.42, 0.1);
+                post.rotation.x = -0.5;
+                const pad = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.32), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+                pad.position.set(0, 0.82, 0.25);
+                rigGroup.add(post, pad);
+                a.pelvis.position.set(0, 0.88, 0.18);
+                a.pelvis.rotation.x = 0.75;
+                a.leftArm.shoulder.rotation.x = -0.9; a.leftArm.elbow.rotation.x = -1.4;
+                a.rightArm.shoulder.rotation.x = -0.9; a.rightArm.elbow.rotation.x = -1.4;
+                updatePose = (p) => { a.torso.rotation.x = lerp(0.95, -0.1, p); };
+                camPos = [2.15, 1.45, 1.85]; lookAt = [0, 0.82, 0.1];
+            } else if (id === 'ex_squat' || id === 'ex_bw_squat') {
+                if (id === 'ex_squat') {
+                    const bar = makeBarbell(theme.hex, 0.23, 1.5);
+                    bar.position.set(0, 0.56, -0.06);
+                    a.torso.add(bar);
+                }
+                updatePose = (p) => {
+                    a.pelvis.position.set(0, lerp(0.56, 0.95, p), lerp(-0.12, 0, p));
+                    a.torso.rotation.x = lerp(0.42, 0.05, p);
+                    a.leftLeg.hip.rotation.x = lerp(-1.35, 0, p); a.rightLeg.hip.rotation.x = lerp(-1.35, 0, p);
+                    a.leftLeg.knee.rotation.x = lerp(1.5, 0.05, p); a.rightLeg.knee.rotation.x = lerp(1.5, 0.05, p);
+                    if (id === 'ex_squat') {
+                        a.leftArm.shoulder.rotation.z = -1.25; a.rightArm.shoulder.rotation.z = 1.25;
+                        a.leftArm.elbow.rotation.z = -1.3; a.rightArm.elbow.rotation.z = 1.3;
+                    } else {
+                        a.leftArm.shoulder.rotation.x = lerp(-1.45, -0.2, p);
+                        a.rightArm.shoulder.rotation.x = lerp(-1.45, -0.2, p);
+                    }
+                };
+                camPos = [2.15, 1.5, 2.2]; lookAt = [0, 0.92, 0];
+            } else if (id === 'ex_leg_press') {
+                const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.35 });
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.75), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+                seat.position.set(0, 0.45, -0.35); seat.rotation.x = -0.65;
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 1.55), frameMat);
+                rail.position.set(0, 0.75, 0.25); rail.rotation.x = -0.7;
+                const sled = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.12), new THREE.MeshStandardMaterial({ color: theme.hex, metalness: 0.4, roughness: 0.35 }));
+                sled.rotation.x = -0.7;
+                rigGroup.add(seat, rail, sled);
+                a.pelvis.position.set(0, 0.42, -0.15);
+                a.torso.rotation.x = -0.78;
+                a.leftArm.shoulder.rotation.x = -0.4; a.rightArm.shoulder.rotation.x = -0.4;
+                updatePose = (p) => {
+                    sled.position.set(0, lerp(0.88, 1.22, p), lerp(0.32, 0.68, p));
+                    a.leftLeg.hip.rotation.x = lerp(-2.1, -1.05, p); a.rightLeg.hip.rotation.x = lerp(-2.1, -1.05, p);
+                    a.leftLeg.knee.rotation.x = lerp(1.55, 0.15, p); a.rightLeg.knee.rotation.x = lerp(1.55, 0.15, p);
+                };
+                camPos = [2.25, 1.4, 1.85]; lookAt = [0, 0.75, 0.1];
+            } else if (id === 'ex_lunges') {
+                a.leftArm.hand.add(makeDumbbell(theme.hex));
+                a.rightArm.hand.add(makeDumbbell(theme.hex));
+                updatePose = (p) => {
+                    a.pelvis.position.set(0, lerp(0.62, 0.92, p), 0);
+                    a.leftLeg.hip.rotation.x = lerp(-1.25, -0.35, p); a.leftLeg.knee.rotation.x = lerp(1.3, 0.3, p);
+                    a.rightLeg.hip.rotation.x = lerp(0.65, 0.25, p); a.rightLeg.knee.rotation.x = lerp(1.25, 0.2, p);
+                };
+                camPos = [2.25, 1.45, 1.9]; lookAt = [0, 0.85, 0];
+            } else if (id === 'ex_leg_ext') {
+                const bench = makeBench(1.25);
+                bench.position.set(0, 0, -0.15);
+                rigGroup.add(bench);
+                const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.55, 12), new THREE.MeshStandardMaterial({ color: theme.hex, roughness: 0.4 }));
+                roller.rotation.z = Math.PI / 2;
+                rigGroup.add(roller);
+                a.pelvis.position.set(0, 0.6, 0.18);
+                a.leftLeg.hip.rotation.x = -1.5; a.rightLeg.hip.rotation.x = -1.5;
+                updatePose = (p) => {
+                    a.leftLeg.knee.rotation.x = lerp(1.45, 0.1, p); a.rightLeg.knee.rotation.x = lerp(1.45, 0.1, p);
+                    roller.position.set(0, lerp(0.24, 0.62, p), lerp(0.55, 0.95, p));
+                };
+                camPos = [2.2, 1.35, 1.85]; lookAt = [0, 0.72, 0.2];
+            } else if (id === 'ex_leg_curl') {
+                rigGroup.add(makeBench(0));
+                const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.52, 12), new THREE.MeshStandardMaterial({ color: theme.hex, roughness: 0.4 }));
+                roller.rotation.z = Math.PI / 2;
+                rigGroup.add(roller);
+                a.pelvis.position.set(0, 0.62, 0.05);
+                a.pelvis.rotation.x = Math.PI / 2;
+                a.leftArm.shoulder.rotation.x = -0.8; a.rightArm.shoulder.rotation.x = -0.8;
+                updatePose = (p) => {
+                    a.leftLeg.knee.rotation.x = lerp(0.15, 1.75, p); a.rightLeg.knee.rotation.x = lerp(0.15, 1.75, p);
+                    roller.position.set(0, lerp(0.68, 1.02, p), lerp(-0.78, -0.34, p));
+                };
+                camPos = [2.2, 1.35, 1.85]; lookAt = [0, 0.68, -0.1];
+            } else if (id === 'ex_ohp') {
+                const bench = makeBench(1.25);
+                bench.position.set(0, 0, -0.1);
+                rigGroup.add(bench);
+                a.leftArm.hand.add(makeDumbbell(theme.hex));
+                a.rightArm.hand.add(makeDumbbell(theme.hex));
+                a.pelvis.position.set(0, 0.62, 0.22);
+                a.leftLeg.hip.rotation.x = -1.4; a.rightLeg.hip.rotation.x = -1.4;
+                a.leftLeg.knee.rotation.x = 1.4; a.rightLeg.knee.rotation.x = 1.4;
+                updatePose = (p) => {
+                    a.leftArm.shoulder.rotation.z = lerp(-1.4, -2.75, p);
+                    a.rightArm.shoulder.rotation.z = lerp(1.4, 2.75, p);
+                    a.leftArm.elbow.rotation.z = lerp(-1.35, -0.18, p);
+                    a.rightArm.elbow.rotation.z = lerp(1.35, 0.18, p);
+                };
+                camPos = [2.05, 1.65, 2.25]; lookAt = [0, 1.05, 0];
+            } else if (id === 'ex_lat_raise') {
+                a.leftArm.hand.add(makeDumbbell(theme.hex));
+                a.rightArm.hand.add(makeDumbbell(theme.hex));
+                updatePose = (p) => {
+                    a.leftArm.shoulder.rotation.z = lerp(-0.18, -1.48, p);
+                    a.rightArm.shoulder.rotation.z = lerp(0.18, 1.48, p);
+                    a.leftArm.elbow.rotation.z = -0.12; a.rightArm.elbow.rotation.z = 0.12;
+                };
+                camPos = [1.8, 1.55, 2.45]; lookAt = [0, 1.05, 0];
+            } else if (id === 'ex_face_pull' || id === 'ex_tricep_push') {
+                const tower = makeCableTower(theme.hex);
+                tower.position.set(0, 0, 0.72);
+                tower.rotation.y = Math.PI;
+                rigGroup.add(tower);
+                const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.65, 6), new THREE.MeshBasicMaterial({ color: theme.hex }));
+                rigGroup.add(cable);
+                a.pelvis.position.set(0, 0.92, -0.2);
+                updatePose = (p) => {
+                    if (id === 'ex_face_pull') {
+                        cable.rotation.x = Math.PI / 2;
+                        cable.position.set(0, 1.55, 0.35);
+                        a.leftArm.shoulder.rotation.x = -1.5; a.rightArm.shoulder.rotation.x = -1.5;
+                        a.leftArm.shoulder.rotation.z = lerp(-0.1, -0.75, p); a.rightArm.shoulder.rotation.z = lerp(0.1, 0.75, p);
+                        a.leftArm.elbow.rotation.x = lerp(-0.1, -1.45, p); a.rightArm.elbow.rotation.x = lerp(-0.1, -1.45, p);
+                    } else {
+                        cable.rotation.x = 0;
+                        cable.position.set(0, lerp(1.52, 1.25, p), 0.25);
+                        a.torso.rotation.x = 0.12;
+                        a.leftArm.shoulder.rotation.x = -0.15; a.rightArm.shoulder.rotation.x = -0.15;
+                        a.leftArm.elbow.rotation.x = lerp(-1.85, -0.15, p); a.rightArm.elbow.rotation.x = lerp(-1.85, -0.15, p);
+                    }
+                };
+                camPos = [2.2, 1.55, 1.9]; lookAt = [0, 1.1, 0.1];
+            } else if (id === 'ex_bicep_curl' || id === 'ex_hammer_curl') {
+                const dbL = makeDumbbell(theme.hex);
+                const dbR = makeDumbbell(theme.hex);
+                if (id === 'ex_hammer_curl') { dbL.rotation.y = Math.PI / 2; dbR.rotation.y = Math.PI / 2; }
+                a.leftArm.hand.add(dbL); a.rightArm.hand.add(dbR);
+                updatePose = (p) => {
+                    a.leftArm.elbow.rotation.x = lerp(-0.18, -2.15, p);
+                    a.rightArm.elbow.rotation.x = lerp(-0.18, -2.15, p);
+                };
+                camPos = [2.05, 1.5, 2.2]; lookAt = [0, 1.05, 0];
+            } else if (id === 'ex_barbell_curl') {
+                const bar = makeBarbell(theme.hex, 0.15, 1.15);
+                rigGroup.add(bar);
+                updatePose = (p) => {
+                    a.leftArm.elbow.rotation.x = lerp(-0.18, -2.05, p);
+                    a.rightArm.elbow.rotation.x = lerp(-0.18, -2.05, p);
+                    bar.position.set(0, lerp(0.86, 1.32, p), lerp(0.18, 0.34, p));
+                };
+                camPos = [1.95, 1.5, 2.25]; lookAt = [0, 1.05, 0];
+            } else if (id === 'ex_french_press') {
+                rigGroup.add(makeBench(0));
+                const bar = makeBarbell(theme.hex, 0.13, 0.95);
+                rigGroup.add(bar);
+                a.pelvis.position.set(0, 0.62, 0.18);
+                a.pelvis.rotation.x = -Math.PI / 2;
+                a.leftLeg.hip.rotation.x = 1.25; a.rightLeg.hip.rotation.x = 1.25;
+                a.leftLeg.knee.rotation.x = 1.35; a.rightLeg.knee.rotation.x = 1.35;
+                a.leftArm.shoulder.rotation.x = -1.65; a.rightArm.shoulder.rotation.x = -1.65;
+                updatePose = (p) => {
+                    a.leftArm.elbow.rotation.x = lerp(-1.75, -0.1, p);
+                    a.rightArm.elbow.rotation.x = lerp(-1.75, -0.1, p);
+                    bar.position.set(0, lerp(0.82, 1.22, p), lerp(-0.55, -0.25, p));
+                };
+                camPos = [2.1, 1.45, 1.95]; lookAt = [0, 0.78, -0.1];
+            } else if (id === 'ex_crunches') {
+                const mat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.03, 1.75), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+                mat.position.y = 0.015;
+                rigGroup.add(mat);
+                a.pelvis.position.set(0, 0.14, 0.1);
+                a.pelvis.rotation.x = -Math.PI / 2;
+                a.leftLeg.hip.rotation.x = 0.9; a.rightLeg.hip.rotation.x = 0.9;
+                a.leftLeg.knee.rotation.x = 1.65; a.rightLeg.knee.rotation.x = 1.65;
+                a.leftArm.shoulder.rotation.x = -2.2; a.rightArm.shoulder.rotation.x = -2.2;
+                a.leftArm.elbow.rotation.x = -1.3; a.rightArm.elbow.rotation.x = -1.3;
+                updatePose = (p) => { a.torso.rotation.x = lerp(0.08, 0.75, p); };
+                camPos = [2.05, 1.15, 1.85]; lookAt = [0, 0.35, 0];
+            } else if (id === 'ex_leg_raise') {
+                rigGroup.add(makeRackFrame(2.15));
+                a.pelvis.position.set(0, 1.02, 0);
+                a.leftArm.shoulder.rotation.x = -Math.PI; a.rightArm.shoulder.rotation.x = -Math.PI;
+                updatePose = (p) => {
+                    a.leftLeg.hip.rotation.x = lerp(-0.08, -1.6, p);
+                    a.rightLeg.hip.rotation.x = lerp(-0.08, -1.6, p);
+                    a.leftLeg.knee.rotation.x = 0.12; a.rightLeg.knee.rotation.x = 0.12;
+                };
+                camPos = [2.25, 1.55, 2.25]; lookAt = [0, 1.1, 0.1];
+            } else if (id === 'ex_plank') {
+                const mat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.03, 1.75), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+                mat.position.y = 0.015;
+                rigGroup.add(mat);
+                a.pelvis.position.set(0, 0.36, -0.05);
+                a.pelvis.rotation.x = 1.38;
+                a.leftArm.shoulder.rotation.x = -1.35; a.rightArm.shoulder.rotation.x = -1.35;
+                a.leftArm.elbow.rotation.x = -1.5; a.rightArm.elbow.rotation.x = -1.5;
+                updatePose = (p) => { a.pelvis.position.y = 0.36 + (p - 0.5) * 0.03; };
+                camPos = [2.1, 1.0, 1.8]; lookAt = [0, 0.32, 0.05];
+            } else if (id === 'ex_burpees') {
+                updatePose = (p) => {
+                    a.pelvis.position.set(0, lerp(0.58, 1.15, p), 0);
+                    a.leftLeg.hip.rotation.x = lerp(-1.2, 0, p); a.rightLeg.hip.rotation.x = lerp(-1.2, 0, p);
+                    a.leftLeg.knee.rotation.x = lerp(1.3, 0.05, p); a.rightLeg.knee.rotation.x = lerp(1.3, 0.05, p);
+                    a.leftArm.shoulder.rotation.x = lerp(-0.6, -2.95, p); a.rightArm.shoulder.rotation.x = lerp(-0.6, -2.95, p);
+                    a.leftArm.shoulder.rotation.z = lerp(-0.1, -0.25, p); a.rightArm.shoulder.rotation.z = lerp(0.1, 0.25, p);
+                };
+                camPos = [2.1, 1.55, 2.35]; lookAt = [0, 1.05, 0];
+            } else {
+                if (ex.usesWeight) {
+                    a.leftArm.hand.add(makeDumbbell(theme.hex));
+                    a.rightArm.hand.add(makeDumbbell(theme.hex));
+                    updatePose = (p) => {
+                        a.leftArm.elbow.rotation.x = lerp(-0.2, -1.9, p);
+                        a.rightArm.elbow.rotation.x = lerp(-0.2, -1.9, p);
+                        a.leftArm.shoulder.rotation.z = lerp(-0.15, -0.3, p);
+                        a.rightArm.shoulder.rotation.z = lerp(0.15, 0.3, p);
+                    };
+                } else {
+                    updatePose = (p) => {
+                        a.pelvis.position.set(0, lerp(0.7, 0.95, p), 0);
+                        a.leftLeg.hip.rotation.x = lerp(-0.9, 0, p); a.rightLeg.hip.rotation.x = lerp(-0.9, 0, p);
+                        a.leftLeg.knee.rotation.x = lerp(1.0, 0.05, p); a.rightLeg.knee.rotation.x = lerp(1.0, 0.05, p);
+                        a.leftArm.shoulder.rotation.x = lerp(-1.4, -0.2, p); a.rightArm.shoulder.rotation.x = lerp(-1.4, -0.2, p);
+                    };
+                }
+            }
+
+            updatePose(0.68);
+            return { scene, rigGroup, updatePose, camPos, lookAt };
+        }
+
+        function ensureThumbRenderer() {
+            if (!thumbRenderer && isAvailable()) {
+                thumbRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+                thumbRenderer.setSize(340, 255);
+                thumbRenderer.setPixelRatio(1);
+            }
+            return thumbRenderer;
+        }
+
+        function renderSnapshot(ex) {
+            const key = `${ex.id}_${ex.muscle}_${ex.usesWeight ? 1 : 0}`;
+            if (thumbCache.has(key)) return thumbCache.get(key);
+            if (!isAvailable()) return null;
+            try {
+                const renderer = ensureThumbRenderer();
+                if (!renderer) return null;
+                const { scene, camPos, lookAt } = buildExerciseRig(ex);
+                const camera = new THREE.PerspectiveCamera(42, 340 / 255, 0.1, 30);
+                camera.position.set(camPos[0], camPos[1], camPos[2]);
+                camera.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+                renderer.render(scene, camera);
+                const url = renderer.domElement.toDataURL('image/jpeg', 0.88);
+                disposeSceneTree(scene);
+                thumbCache.set(key, url);
+                return url;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function flushQueue() {
+            if (renderQueue.length === 0) {
+                isProcessingQueue = false;
+                return;
+            }
+            isProcessingQueue = true;
+            const batch = renderQueue.splice(0, 3);
+            batch.forEach(({ ex, hostEl }) => {
+                if (!hostEl || !hostEl.isConnected) return;
+                const url = renderSnapshot(ex);
+                if (url) {
+                    hostEl.innerHTML = `<img src="${url}" alt="${escapeHtml(ex.name)}" class="w-full h-full object-cover block">`;
+                }
+            });
+            requestAnimationFrame(flushQueue);
+        }
+
+        function mountThumb(ex, hostEl) {
+            if (!hostEl || !ex) return;
+            if (ex.photo) {
+                hostEl.innerHTML = `<img src="${ex.photo}" alt="${escapeHtml(ex.name)}" class="w-full h-full object-cover block">`;
+                return;
+            }
+            const key = `${ex.id}_${ex.muscle}_${ex.usesWeight ? 1 : 0}`;
+            if (thumbCache.has(key)) {
+                hostEl.innerHTML = `<img src="${thumbCache.get(key)}" alt="${escapeHtml(ex.name)}" class="w-full h-full object-cover block">`;
+                return;
+            }
+            hostEl.innerHTML = getFallbackSvg(ex);
+            if (isAvailable()) {
+                renderQueue.push({ ex, hostEl });
+                if (!isProcessingQueue) requestAnimationFrame(flushQueue);
+            }
+        }
+
+        function startInteractive(ex, containerEl) {
+            stopInteractive();
+            if (!isAvailable() || !containerEl) return false;
+            try {
+                const w = containerEl.clientWidth || 300;
+                const h = containerEl.clientHeight || 256;
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+                renderer.setSize(w, h);
+                renderer.domElement.className = 'w-full h-full block cursor-grab active:cursor-grabbing';
+
+                containerEl.innerHTML = '';
+                containerEl.appendChild(renderer.domElement);
+
+                const { scene, rigGroup, updatePose, camPos, lookAt } = buildExerciseRig(ex);
+                const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 30);
+                camera.position.set(camPos[0], camPos[1], camPos[2]);
+                camera.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+
+                let rotY = 0;
+                let dragging = false;
+                let lastX = 0;
+
+                renderer.domElement.addEventListener('pointerdown', (e) => {
+                    dragging = true;
+                    lastX = e.clientX;
+                    try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+                });
+                renderer.domElement.addEventListener('pointermove', (e) => {
+                    if (!dragging) return;
+                    const dx = e.clientX - lastX;
+                    lastX = e.clientX;
+                    rotY += dx * 0.012;
+                });
+                const stopDrag = () => { dragging = false; };
+                renderer.domElement.addEventListener('pointerup', stopDrag);
+                renderer.domElement.addEventListener('pointercancel', stopDrag);
+
+                const startTs = performance.now();
+                liveState = { renderer, scene, rafId: 0 };
+
+                const loop = (now) => {
+                    if (!liveState || liveState.renderer !== renderer) return;
+                    const sec = (now - startTs) / 1000;
+                    const phase = (Math.sin(sec * 2.4) + 1) * 0.5;
+                    updatePose(phase);
+                    if (!dragging) rotY += 0.0045;
+                    rigGroup.rotation.y = rotY;
+                    renderer.render(scene, camera);
+                    liveState.rafId = requestAnimationFrame(loop);
+                };
+                liveState.rafId = requestAnimationFrame(loop);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function stopInteractive() {
+            if (!liveState) return;
+            cancelAnimationFrame(liveState.rafId);
+            disposeSceneTree(liveState.scene);
+            try { liveState.renderer.dispose(); } catch (_) {}
+            liveState = null;
+        }
+
+        return { mountThumb, startInteractive, stopInteractive };
+    })();
+
+    function compressPhotoFile(file, callback) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+                const maxSide = 480;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxSide || h > maxSide) {
+                    if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+                    else { w = Math.round((w * maxSide) / h); h = maxSide; }
+                }
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                const ctx = c.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                callback(c.toDataURL('image/jpeg', 0.78));
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function openExercisePhotoModal(exerciseId, allowAdd = false) {
+        const ex = appState.exercises.find(e => e.id === exerciseId);
+        if (!ex) return;
+
+        uiState.photoModalExerciseId = ex.id;
+        uiState.photoModalAllowAdd = allowAdd;
+
+        document.getElementById('photoModalMuscle').textContent = `${ex.muscle} • ${ex.usesWeight ? 'С весом' : 'Свой вес'}`;
+        document.getElementById('photoModalTitle').textContent = ex.name;
+
+        const stage = document.getElementById('photoModalStage');
+        const hint = document.getElementById('photo3DHint');
+        document.getElementById('modalExercisePhoto').classList.remove('hidden');
+
+        if (ex.photo) {
+            Exercise3DEngine.stopInteractive();
+            stage.innerHTML = `<img src="${ex.photo}" alt="${escapeHtml(ex.name)}" class="w-full h-full object-cover block">`;
+            hint.classList.add('hidden');
+        } else {
+            const started = Exercise3DEngine.startInteractive(ex, stage);
+            if (started) {
+                hint.classList.remove('hidden');
+            } else {
+                stage.innerHTML = getFallbackSvg(ex);
+                hint.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('btnUploadPhotoLabel').textContent = ex.photo
+            ? 'Заменить фото тренажёра'
+            : 'Загрузить своё фото тренажёра';
+        document.getElementById('btnRestoreDefaultDiagram').classList.toggle('hidden', !ex.photo);
+
+        const addBtn = document.getElementById('btnAddFromPhotoModal');
+        addBtn.classList.toggle('hidden', !allowAdd);
+        addBtn.textContent = uiState.pickerTargetMode === 'template' ? '+ В шаблон' : '+ В тренировку';
+    }
+
+    function triggerPhotoFilePicker(target) {
+        uiState.photoUploadTarget = target;
+        const inp = document.getElementById('exercisePhotoFileInput');
+        inp.value = '';
+        inp.click();
+    }
+
+    // ==================== 5. ЛОГИКА ТРЕНИРОВОК И ИСТОРИИ ====================
+    function getLastPerformance(exerciseId) {
+        for (const w of appState.history) {
+            const found = (w.items || []).find(it => it.exerciseId === exerciseId);
+            if (!found || !found.sets) continue;
+            let best = null;
+            found.sets.forEach(s => {
+                const reps = parseInt(s.reps, 10) || 0;
+                const weight = parseFloat(s.weight) || 0;
+                if (reps <= 0) return;
+                if (!best || weight > best.weight || (weight === best.weight && reps > best.reps)) {
+                    best = { weight, reps };
+                }
+            });
+            if (best) return best;
+        }
+        return null;
+    }
+
+    function createWorkoutItem(ex, presetSets = null) {
+        const last = getLastPerformance(ex.id);
+        const defW = ex.usesWeight && last && last.weight > 0 ? String(last.weight) : '';
+        const defR = last && last.reps > 0 ? String(last.reps) : '';
+
+        let sets;
+        if (Array.isArray(presetSets) && presetSets.length > 0) {
+            sets = presetSets.map(s => ({
+                weight: ex.usesWeight ? (s.weight !== undefined && s.weight !== '' ? String(s.weight) : defW) : '',
+                reps: s.reps !== undefined && s.reps !== '' ? String(s.reps) : defR,
+                done: false
+            }));
+        } else {
+            sets = [{ weight: defW, reps: defR, done: false }];
+        }
+
+        return {
+            uid: `it_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            exerciseId: ex.id,
+            name: ex.name,
+            muscle: ex.muscle,
+            usesWeight: ex.usesWeight,
+            sets
+        };
+    }
+
+    function startWorkout(name = '', presetItems = null) {
+        const now = Date.now();
+        const defaultName = name || `Тренировка ${new Date(now).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}`;
+        const items = [];
+
+        if (Array.isArray(presetItems)) {
+            presetItems.forEach(pi => {
+                const ex = appState.exercises.find(e => e.id === pi.exerciseId) || {
+                    id: pi.exerciseId,
+                    name: pi.name || 'Упражнение',
+                    muscle: pi.muscle || 'Всё тело',
+                    usesWeight: pi.usesWeight !== false
+                };
+                items.push(createWorkoutItem(ex, pi.sets));
+            });
+        }
+
+        appState.activeWorkout = {
+            id: `w_${now}`,
+            name: defaultName,
+            startedAt: now,
+            items
+        };
+
+        saveState();
+        switchTab('workout');
+        renderWorkoutTab();
+        startWorkoutClock();
+        playBeep(520, 0.08, 0.05);
+
+        if (items.length === 0) {
+            openExercisePicker('workout');
+        }
+    }
+
+    function startWorkoutFromTemplate(tpl) {
+        if (!tpl) return;
+        const presetItems = (tpl.items || []).map(ti => {
+            const ex = appState.exercises.find(e => e.id === ti.exerciseId);
+            if (!ex) return null;
+            const count = Math.max(1, Math.min(12, parseInt(ti.sets, 10) || 3));
+            const sets = [];
+            for (let i = 0; i < count; i++) {
+                sets.push({ weight: '', reps: ti.targetReps || '', done: false });
+            }
+            return {
+                exerciseId: ex.id,
+                name: ex.name,
+                muscle: ex.muscle,
+                usesWeight: ex.usesWeight,
+                sets
+            };
+        }).filter(Boolean);
+
+        startWorkout(tpl.name, presetItems);
+    }
+
+    function startWorkoutClock() {
+        clearInterval(workoutClockInterval);
+        if (!appState.activeWorkout) return;
+        const tick = () => {
+            if (!appState.activeWorkout) return;
+            const elapsedSec = Math.floor((Date.now() - appState.activeWorkout.startedAt) / 1000);
+            document.getElementById('activeDurationText').textContent = formatMMSS(elapsedSec);
+        };
+        tick();
+        workoutClockInterval = setInterval(tick, 1000);
+    }
+
+    function updateActiveWorkoutSummary() {
+        const w = appState.activeWorkout;
+        if (!w) return;
+        let doneSets = 0;
+        let totalSets = 0;
+        let volume = 0;
+
+        w.items.forEach(item => {
+            item.sets.forEach(s => {
+                totalSets++;
+                if (s.done) {
+                    doneSets++;
+                    const reps = parseInt(s.reps, 10) || 0;
+                    const weight = item.usesWeight ? (parseFloat(s.weight) || 0) : 0;
+                    volume += weight * reps;
+                }
+            });
+        });
+
+        document.getElementById('activeSetsCount').textContent = `${doneSets} / ${totalSets}`;
+        document.getElementById('activeVolumeText').textContent = `${Math.round(volume).toLocaleString('ru-RU')} кг`;
+    }
+
+    function addExerciseToActiveWorkout(ex) {
+        if (!appState.activeWorkout) return;
+        appState.activeWorkout.items.push(createWorkoutItem(ex));
+        saveState();
+        document.getElementById('modalPickExercise').classList.add('hidden');
+        renderActiveExercises();
+        updateActiveWorkoutSummary();
+        playBeep(620, 0.07, 0.04);
+        showToast(`Добавлено: ${ex.name}`);
+    }
+
+    function finishActiveWorkout() {
+        const w = appState.activeWorkout;
+        if (!w) return;
+
+        const cleanedItems = [];
+        let totalDoneSets = 0;
+        let totalVolume = 0;
+
+        w.items.forEach(item => {
+            const validSets = item.sets.filter(s => {
+                const r = parseInt(s.reps, 10) || 0;
+                return s.done || r > 0;
+            }).map(s => {
+                const weight = item.usesWeight ? (parseFloat(s.weight) || 0) : 0;
+                const reps = parseInt(s.reps, 10) || 0;
+                totalDoneSets++;
+                totalVolume += weight * reps;
+                return { weight, reps, done: true };
+            });
+
+            if (validSets.length > 0) {
+                cleanedItems.push({
+                    exerciseId: item.exerciseId,
+                    name: item.name,
+                    muscle: item.muscle,
+                    usesWeight: item.usesWeight,
+                    sets: validSets
+                });
+            }
+        });
+
+        if (cleanedItems.length === 0) {
+            showToast('Заполните повторения хотя бы в одном подходе');
+            return;
+        }
+
+        const finishedAt = Date.now();
+        const durationSec = Math.max(60, Math.floor((finishedAt - w.startedAt) / 1000));
+
+        const record = {
+            id: w.id,
+            name: (w.name || 'Тренировка').trim(),
+            startedAt: w.startedAt,
+            finishedAt,
+            durationSec,
+            totalSets: totalDoneSets,
+            totalVolume: Math.round(totalVolume),
+            items: cleanedItems
+        };
+
+        appState.history.unshift(record);
+        appState.activeWorkout = null;
+        clearInterval(workoutClockInterval);
+        stopRestTimer();
+        saveState();
+
+        playBeep(523, 0.1, 0.06);
+        setTimeout(() => playBeep(659, 0.1, 0.06), 110);
+        setTimeout(() => playBeep(784, 0.18, 0.07), 220);
+
+        renderWorkoutTab();
+        renderHistoryTab();
+        renderProgressTab();
+
+        showDialog({
+            emoji: '🏆',
+            title: 'Тренировка сохранена!',
+            bodyHtml: `Выполнено подходов: <b class="text-emerald-400">${totalDoneSets}</b><br>Общий тоннаж: <b class="text-blue-400">${Math.round(totalVolume).toLocaleString('ru-RU')} кг</b><br>Длительность: <b>${Math.round(durationSec / 60)} мин</b>`,
+            actions: [{ label: 'Отлично!', primary: true }]
+        });
+    }
+
+    // ==================== 6. ТАЙМЕР ОТДЫХА ====================
+    function updateRestUI() {
+        const txt = formatMMSS(restTimer.remaining);
+        document.getElementById('restModalDisplay').textContent = txt;
+        document.getElementById('btnRestToggleRun').textContent = restTimer.running ? 'Пауза' : 'Старт';
+
+        const hdrBtn = document.getElementById('btnHeaderRestTimer');
+        const hdrTxt = document.getElementById('headerRestText');
+        if (restTimer.running) {
+            hdrTxt.textContent = txt;
+            hdrBtn.className = 'px-2.5 py-1.5 rounded-xl bg-blue-500/20 border border-blue-400/60 text-xs font-mono font-extrabold text-blue-300 flex items-center gap-1.5 active:scale-95 transition';
+        } else {
+            hdrTxt.textContent = 'Отдых';
+            hdrBtn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 hover:border-blue-400/50 text-xs font-mono font-bold text-slate-300 flex items-center gap-1.5 active:scale-95 transition';
+        }
+    }
+
+    function startRestTimer(seconds = null) {
+        if (seconds !== null) restTimer.remaining = seconds;
+        if (restTimer.remaining <= 0) restTimer.remaining = appState.settings.defaultRestSec || 90;
+
+        clearInterval(restTimer.intervalId);
+        restTimer.running = true;
+        updateRestUI();
+
+        restTimer.intervalId = setInterval(() => {
+            restTimer.remaining--;
+            if (restTimer.remaining <= 0) {
+                restTimer.remaining = 0;
+                stopRestTimer();
+                playBeep(880, 0.16, 0.08);
+                setTimeout(() => playBeep(880, 0.2, 0.08), 220);
+                showToast('⏱ Отдых завершён — пора на следующий подход!');
+            }
+            updateRestUI();
+        }, 1000);
+    }
+
+    function stopRestTimer() {
+        clearInterval(restTimer.intervalId);
+        restTimer.running = false;
+        updateRestUI();
+    }
+
+    // ==================== 7. КОНСТРУКТОР ШАБЛОНОВ ПРОГРАММ ====================
+    function openTemplateEditor(existingTpl = null) {
+        if (existingTpl) {
+            uiState.editingTemplate = {
+                id: existingTpl.id,
+                name: existingTpl.name,
+                tag: existingTpl.tag || 'Мой шаблон',
+                color: existingTpl.color || TEMPLATE_GRADIENTS[0],
+                isNew: false,
+                items: (existingTpl.items || []).map(it => ({
+                    exerciseId: it.exerciseId,
+                    sets: Math.max(1, Math.min(12, parseInt(it.sets, 10) || 3)),
+                    targetReps: it.targetReps != null ? String(it.targetReps) : ''
+                }))
+            };
+        } else {
+            uiState.editingTemplate = {
+                id: `tpl_${Date.now()}`,
+                name: '',
+                tag: 'Мой шаблон',
+                color: TEMPLATE_GRADIENTS[appState.templates.length % TEMPLATE_GRADIENTS.length],
+                isNew: true,
+                items: []
+            };
+        }
+
+        document.getElementById('tplModalTitle').textContent = uiState.editingTemplate.isNew
+            ? 'Новый шаблон программы'
+            : 'Настройка программы';
+        document.getElementById('tplNameInput').value = uiState.editingTemplate.name;
+        document.getElementById('tplTagInput').value = uiState.editingTemplate.tag;
+        document.getElementById('btnDeleteTemplate').classList.toggle('hidden', uiState.editingTemplate.isNew);
+
+        renderTemplateEditorItems();
+        document.getElementById('modalTemplateEditor').classList.remove('hidden');
+    }
+
+    function renderTemplateEditorItems() {
+        const draft = uiState.editingTemplate;
+        if (!draft) return;
+
+        const list = document.getElementById('tplExercisesList');
+        list.innerHTML = '';
+
+        const totalSets = draft.items.reduce((sum, it) => sum + (parseInt(it.sets, 10) || 1), 0);
+        document.getElementById('tplExercisesCount').textContent = String(draft.items.length);
+        document.getElementById('tplTotalSetsCount').textContent = String(totalSets);
+
+        if (draft.items.length === 0) {
+            list.innerHTML = `
+                <div class="rounded-2xl bg-slate-950/60 border border-dashed border-slate-700 p-6 text-center">
+                    <div class="text-2xl mb-1">📋</div>
+                    <div class="text-xs font-bold text-slate-300">Упражнения пока не выбраны</div>
+                    <p class="text-[11px] text-slate-500 mt-1">Нажмите «+ Добавить упр.», выберите нужные по 3D-моделям и задайте число подходов.</p>
+                </div>
+            `;
+            return;
+        }
+
+        draft.items.forEach((it, idx) => {
+            const ex = appState.exercises.find(e => e.id === it.exerciseId) || {
+                id: it.exerciseId,
+                name: 'Упражнение',
+                muscle: 'Всё тело',
+                usesWeight: true
+            };
+
+            const row = document.createElement('div');
+            row.className = 'rounded-2xl bg-slate-950/85 border border-slate-800 p-2.5 space-y-2.5';
+            row.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div data-tpl-thumb class="w-14 h-11 rounded-xl border border-slate-700/80 overflow-hidden shrink-0 bg-[#0B1222]"></div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white truncate">${escapeHtml(ex.name)}</div>
+                            <div class="text-[10px] text-blue-400 font-semibold">${escapeHtml(ex.muscle)}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-up class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs ${idx === 0 ? 'opacity-30' : ''}">↑</button>
+                        <button type="button" data-down class="w-7 h-7 rounded-lg bg-slate-800 text-slate-300 text-xs ${idx === draft.items.length - 1 ? 'opacity-30' : ''}">↓</button>
+                        <button type="button" data-del class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-300 text-xs">✕</button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400">Подходы:</span>
+                        <button type="button" data-minus class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm active:scale-95">−</button>
+                        <span class="w-7 text-center font-mono font-extrabold text-sm text-blue-300">${it.sets}</span>
+                        <button type="button" data-plus class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm active:scale-95">+</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400">Повторы:</span>
+                        <input type="number" inputmode="numeric" min="1" max="100" placeholder="10" value="${escapeHtml(it.targetReps || '')}" data-reps class="w-14 h-7 rounded-lg bg-slate-900 border border-slate-700 text-center text-xs font-mono font-bold text-white focus:outline-none focus:border-blue-400 select-text">
+                    </div>
+                </div>
+            `;
+
+            Exercise3DEngine.mountThumb(ex, row.querySelector('[data-tpl-thumb]'));
+
+            row.querySelector('[data-minus]').onclick = () => { it.sets = Math.max(1, it.sets - 1); renderTemplateEditorItems(); };
+            row.querySelector('[data-plus]').onclick = () => { it.sets = Math.min(12, it.sets + 1); renderTemplateEditorItems(); };
+            row.querySelector('[data-reps]').addEventListener('input', (e) => { it.targetReps = e.target.value; });
+            row.querySelector('[data-up]').onclick = () => {
+                if (idx <= 0) return;
+                [draft.items[idx - 1], draft.items[idx]] = [draft.items[idx], draft.items[idx - 1]];
+                renderTemplateEditorItems();
+            };
+            row.querySelector('[data-down]').onclick = () => {
+                if (idx >= draft.items.length - 1) return;
+                [draft.items[idx + 1], draft.items[idx]] = [draft.items[idx], draft.items[idx + 1]];
+                renderTemplateEditorItems();
+            };
+            row.querySelector('[data-del]').onclick = () => {
+                draft.items.splice(idx, 1);
+                renderTemplateEditorItems();
+            };
+
+            list.appendChild(row);
+        });
+    }
+
+    function addExerciseToTemplateDraft(ex) {
+        if (!uiState.editingTemplate) return;
+        uiState.editingTemplate.items.push({
+            exerciseId: ex.id,
+            sets: 3,
+            targetReps: ex.usesWeight ? '10' : '12'
+        });
+        document.getElementById('modalPickExercise').classList.add('hidden');
+        renderTemplateEditorItems();
+        showToast(`В программу добавлено: ${ex.name}`);
+    }
+
+    function saveItemsAsTemplate(name, items) {
+        if (!items || items.length === 0) {
+            showToast('Добавьте хотя бы одно упражнение');
+            return;
+        }
+        const tpl = {
+            id: `tpl_${Date.now()}`,
+            name: (name || 'Моя программа').trim(),
+            tag: 'Мой шаблон',
+            color: TEMPLATE_GRADIENTS[appState.templates.length % TEMPLATE_GRADIENTS.length],
+            items: items.map(it => ({
+                exerciseId: it.exerciseId,
+                sets: Math.max(1, Math.min(12, (it.sets || []).length || 3)),
+                targetReps: (it.sets && it.sets[0] && it.sets[0].reps) ? String(it.sets[0].reps) : ''
+            }))
+        };
+        appState.templates.unshift(tpl);
+        saveState();
+        renderIdleStatsAndTemplates();
+        showToast(`Шаблон «${tpl.name}» сохранён!`);
+    }
+
+    // ==================== 8. РЕНДЕР ВКЛАДОК И МОДАЛОК ====================
+    function switchTab(tab) {
+        uiState.currentTab = tab;
+        document.getElementById('tabWorkout').classList.toggle('hidden', tab !== 'workout');
+        document.getElementById('tabHistory').classList.toggle('hidden', tab !== 'history');
+        document.getElementById('tabProgress').classList.toggle('hidden', tab !== 'progress');
+        document.getElementById('tabLibrary').classList.toggle('hidden', tab !== 'library');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            const active = btn.dataset.navTab === tab;
+            btn.className = active
+                ? 'nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-blue-400 bg-blue-500/15 transition'
+                : 'nav-btn py-1.5 rounded-2xl flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-200 transition';
+        });
+
+        if (tab === 'workout') renderWorkoutTab();
+        if (tab === 'history') renderHistoryTab();
+        if (tab === 'progress') renderProgressTab();
+        if (tab === 'library') renderLibraryTab();
+    }
+
+    function renderWorkoutTab() {
+        const hasActive = !!appState.activeWorkout;
+        document.getElementById('workoutIdleView').classList.toggle('hidden', hasActive);
+        document.getElementById('workoutActiveView').classList.toggle('hidden', !hasActive);
+        document.getElementById('headerSubtitle').textContent = hasActive
+            ? 'Идёт запись тренировки...'
+            : 'Дневник силовых тренировок';
+
+        if (!hasActive) {
+            renderIdleStatsAndTemplates();
+        } else {
+            document.getElementById('activeWorkoutName').value = appState.activeWorkout.name || '';
+            renderActiveExercises();
+            updateActiveWorkoutSummary();
+            startWorkoutClock();
+        }
+    }
+
+    function renderIdleStatsAndTemplates() {
+        const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+        const weekCount = appState.history.filter(w => (w.finishedAt || w.startedAt) >= weekAgo).length;
+
+        document.getElementById('idleWeekCount').textContent = String(weekCount);
+        document.getElementById('idleTotalCount').textContent = String(appState.history.length);
+        document.getElementById('idleLastDate').textContent = appState.history.length > 0
+            ? formatDateShort(appState.history[0].finishedAt || appState.history[0].startedAt)
+            : '—';
+
+        const box = document.getElementById('templatesContainer');
+        box.innerHTML = '';
+
+        if (appState.templates.length === 0) {
+            box.innerHTML = `
+                <div class="sm:col-span-2 rounded-2xl bg-slate-900/70 border border-dashed border-slate-700 p-5 text-center text-xs text-slate-400">
+                    Программ пока нет. Нажмите «+ Создать шаблон».
+                </div>
+            `;
+            return;
+        }
+
+        appState.templates.forEach(tpl => {
+            const items = tpl.items || [];
+            const totalSets = items.reduce((s, it) => s + (parseInt(it.sets, 10) || 3), 0);
+            const summary = items.map(it => {
+                const ex = appState.exercises.find(e => e.id === it.exerciseId);
+                return ex ? `${ex.name} (${it.sets}×)` : '';
+            }).filter(Boolean).slice(0, 3).join(', ');
+
+            const card = document.createElement('div');
+            card.className = `rounded-2xl bg-gradient-to-br ${tpl.color || TEMPLATE_GRADIENTS[0]} border p-3.5 flex flex-col justify-between gap-2.5`;
+            card.innerHTML = `
+                <div class="cursor-pointer" data-start>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-300 truncate">${escapeHtml(tpl.tag || 'Программа')}</span>
+                        <span class="text-[10px] font-mono text-slate-300 shrink-0">${items.length} упр. • ${totalSets} подх.</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-white mt-0.5 truncate">${escapeHtml(tpl.name)}</div>
+                    <div class="text-[11px] text-slate-400 line-clamp-2 leading-snug mt-1">${escapeHtml(summary || 'Пустой шаблон')}</div>
+                </div>
+                <div class="flex items-center gap-1.5 pt-1.5 border-t border-white/10">
+                    <button type="button" data-start-btn class="flex-1 py-2 px-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-400/40 text-blue-200 text-xs font-extrabold active:scale-95 transition">
+                        ▶ Начать
+                    </button>
+                    <button type="button" data-edit-btn title="Редактировать упражнения и подходы" class="w-9 h-8 rounded-xl bg-slate-900/75 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs flex items-center justify-center active:scale-95 transition">
+                        ✏️
+                    </button>
+                </div>
+            `;
+
+            card.querySelector('[data-start]').onclick = () => startWorkoutFromTemplate(tpl);
+            card.querySelector('[data-start-btn]').onclick = () => startWorkoutFromTemplate(tpl);
+            card.querySelector('[data-edit-btn]').onclick = (e) => {
+                e.stopPropagation();
+                openTemplateEditor(tpl);
+            };
+            box.appendChild(card);
+        });
+    }
+
+    function renderActiveExercises() {
+        const container = document.getElementById('activeExercisesContainer');
+        container.innerHTML = '';
+        const w = appState.activeWorkout;
+        if (!w) return;
+
+        if (w.items.length === 0) {
+            container.innerHTML = `
+                <div class="rounded-2xl bg-slate-900/60 border border-dashed border-slate-700 p-7 text-center">
+                    <div class="text-3xl mb-1.5">🏋️</div>
+                    <div class="text-sm font-bold text-white">Добавьте первое упражнение</div>
+                    <p class="text-xs text-slate-400 mt-1">Нажмите кнопку ниже, чтобы выбрать упражнение по 3D-фото</p>
+                </div>
+            `;
+            return;
+        }
+
+        w.items.forEach((item, itemIdx) => {
+            const exDef = appState.exercises.find(e => e.id === item.exerciseId) || item;
+            const last = getLastPerformance(item.exerciseId);
+            const lastLabel = last
+                ? (item.usesWeight && last.weight > 0 ? `Прошлый раз: ${last.weight} кг × ${last.reps}` : `Прошлый раз: ${last.reps} повт.`)
+                : 'Первая запись';
+
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl bg-slate-900/95 border border-slate-800 p-3.5 space-y-3';
+
+            const header = document.createElement('div');
+            header.className = 'flex items-start justify-between gap-2.5';
+            header.innerHTML = `
+                <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                    <button type="button" data-thumb class="w-16 h-12 rounded-xl border border-slate-700/80 overflow-hidden shrink-0 bg-[#0B1222] active:scale-95 transition"></button>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-sm font-extrabold text-white leading-snug">${escapeHtml(item.name)}</div>
+                        <div class="flex items-center flex-wrap gap-1.5 mt-1">
+                            <span class="text-[10px] font-bold text-blue-400">${escapeHtml(item.muscle)}</span>
+                            <span class="text-slate-600">•</span>
+                            <span class="text-[10px] text-slate-400">${escapeHtml(lastLabel)}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-toggle-weight class="px-2 py-1 rounded-lg border text-[10px] font-bold transition ${
+                        item.usesWeight
+                            ? 'bg-sky-500/15 border-sky-400/40 text-sky-300'
+                            : 'bg-purple-500/15 border-purple-400/40 text-purple-300'
+                    }">${item.usesWeight ? 'С весом' : 'Свой вес'}</button>
+                    <button type="button" data-remove-ex class="w-7 h-7 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400 text-xs flex items-center justify-center">✕</button>
+                </div>
+            `;
+
+            const thumbBtn = header.querySelector('[data-thumb]');
+            Exercise3DEngine.mountThumb(exDef, thumbBtn);
+            thumbBtn.onclick = () => openExercisePhotoModal(item.exerciseId, false);
+
+            header.querySelector('[data-toggle-weight]').onclick = () => {
+                item.usesWeight = !item.usesWeight;
+                saveState();
+                renderActiveExercises();
+                updateActiveWorkoutSummary();
+            };
+
+            header.querySelector('[data-remove-ex]').onclick = () => {
+                w.items.splice(itemIdx, 1);
+                saveState();
+                renderActiveExercises();
+                updateActiveWorkoutSummary();
+            };
+
+            card.appendChild(header);
+
+            const table = document.createElement('div');
+            table.className = 'space-y-1.5';
+
+            const colHead = document.createElement('div');
+            colHead.className = item.usesWeight
+                ? 'grid grid-cols-[28px_1fr_1fr_40px_28px] gap-1.5 text-[10px] font-bold uppercase text-slate-500 px-1 text-center'
+                : 'grid grid-cols-[28px_1fr_40px_28px] gap-1.5 text-[10px] font-bold uppercase text-slate-500 px-1 text-center';
+            colHead.innerHTML = item.usesWeight
+                ? `<span>#</span><span>Вес (кг)</span><span>Повторы</span><span>Готово</span><span></span>`
+                : `<span>#</span><span>Повторы</span><span>Готово</span><span></span>`;
+            table.appendChild(colHead);
+
+            item.sets.forEach((setObj, sIdx) => {
+                const row = document.createElement('div');
+                row.className = `${
+                    item.usesWeight
+                        ? 'grid grid-cols-[28px_1fr_1fr_40px_28px]'
+                        : 'grid grid-cols-[28px_1fr_40px_28px]'
+                } gap-1.5 items-center p-1 rounded-xl transition ${setObj.done ? 'bg-emerald-500/12 border border-emerald-500/25' : ''}`;
+
+                row.innerHTML = `
+                    <span class="text-xs font-mono font-bold text-center ${setObj.done ? 'text-emerald-400' : 'text-slate-400'}">${sIdx + 1}</span>
+                    ${item.usesWeight ? `<input type="number" step="0.5" inputmode="decimal" placeholder="0" value="${escapeHtml(setObj.weight)}" data-w class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700/90 text-center text-sm font-mono font-bold text-white focus:outline-none focus:border-blue-400 select-text">` : ''}
+                    <input type="number" inputmode="numeric" placeholder="0" value="${escapeHtml(setObj.reps)}" data-r class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700/90 text-center text-sm font-mono font-bold text-white focus:outline-none focus:border-blue-400 select-text">
+                    <button type="button" data-done class="w-10 h-9 rounded-xl font-black text-sm flex items-center justify-center active:scale-90 transition ${
+                        setObj.done
+                            ? 'bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/25'
+                            : 'bg-slate-800 border border-slate-700 text-slate-400 hover:text-white'
+                    }">✓</button>
+                    <button type="button" data-del-set class="w-7 h-9 rounded-lg text-slate-500 hover:text-rose-400 text-xs flex items-center justify-center">✕</button>
+                `;
+
+                if (item.usesWeight) {
+                    row.querySelector('[data-w]').addEventListener('input', (e) => {
+                        setObj.weight = e.target.value;
+                        saveState();
+                        updateActiveWorkoutSummary();
+                    });
+                }
+                row.querySelector('[data-r]').addEventListener('input', (e) => {
+                    setObj.reps = e.target.value;
+                    saveState();
+                    updateActiveWorkoutSummary();
+                });
+
+                row.querySelector('[data-done]').onclick = () => {
+                    setObj.done = !setObj.done;
+                    saveState();
+                    renderActiveExercises();
+                    updateActiveWorkoutSummary();
+                    if (setObj.done) {
+                        playBeep(720, 0.08, 0.05);
+                        if (appState.settings.autoRest) {
+                            startRestTimer(appState.settings.defaultRestSec || 90);
+                        }
+                    }
+                };
+
+                row.querySelector('[data-del-set]').onclick = () => {
+                    if (item.sets.length <= 1) {
+                        w.items.splice(itemIdx, 1);
+                    } else {
+                        item.sets.splice(sIdx, 1);
+                    }
+                    saveState();
+                    renderActiveExercises();
+                    updateActiveWorkoutSummary();
+                };
+
+                table.appendChild(row);
+            });
+
+            card.appendChild(table);
+
+            const addSetBtn = document.createElement('button');
+            addSetBtn.type = 'button';
+            addSetBtn.className = 'w-full py-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-xs font-bold text-slate-300 active:scale-[0.98] transition';
+            addSetBtn.textContent = '+ Добавить подход';
+            addSetBtn.onclick = () => {
+                const prev = item.sets[item.sets.length - 1] || { weight: '', reps: '' };
+                item.sets.push({ weight: prev.weight, reps: prev.reps, done: false });
+                saveState();
+                renderActiveExercises();
+                updateActiveWorkoutSummary();
+            };
+            card.appendChild(addSetBtn);
+
+            container.appendChild(card);
+        });
+    }
+
+    function renderMuscleChips(containerId, activeMuscle, onSelect) {
+        const box = document.getElementById(containerId);
+        box.innerHTML = '';
+        MUSCLE_GROUPS.forEach(m => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = m === activeMuscle;
+            btn.textContent = m;
+            btn.className = `px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition active:scale-95 ${
+                active
+                    ? 'bg-blue-500 text-white shadow-sm'
+                    : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700'
+            }`;
+            btn.onclick = () => onSelect(m);
+            box.appendChild(btn);
+        });
+    }
+
+    function openExercisePicker(targetMode = 'workout') {
+        uiState.pickerTargetMode = targetMode;
+        document.getElementById('pickerModalTitle').textContent = targetMode === 'template'
+            ? 'Добавить в программу'
+            : 'Выбрать упражнение';
+        document.getElementById('pickerSearchInput').value = '';
+        document.getElementById('pickerExercisesScroll').scrollTop = 0;
+        renderPickerList();
+        document.getElementById('modalPickExercise').classList.remove('hidden');
+    }
+
+    function handlePickerExerciseSelected(ex) {
+        if (uiState.pickerTargetMode === 'template') {
+            addExerciseToTemplateDraft(ex);
+        } else {
+            addExerciseToActiveWorkout(ex);
+        }
+    }
+
+    function renderPickerList() {
+        const query = document.getElementById('pickerSearchInput').value.trim().toLowerCase();
+        const list = document.getElementById('pickerExercisesList');
+        list.innerHTML = '';
+
+        const isGrid = uiState.pickerViewMode === 'grid';
+        document.getElementById('pickerViewIcon').textContent = isGrid ? '☰' : '⊞';
+        document.getElementById('pickerViewLabel').textContent = isGrid ? 'Список' : 'Сетка';
+        list.className = isGrid ? 'grid grid-cols-2 gap-2.5 pb-6' : 'space-y-2 pb-6';
+
+        renderMuscleChips('pickerMuscleChips', uiState.pickerMuscle, (m) => {
+            uiState.pickerMuscle = m;
+            document.getElementById('pickerExercisesScroll').scrollTop = 0;
+            renderPickerList();
+        });
+
+        const filtered = appState.exercises.filter(ex => {
+            const matchM = uiState.pickerMuscle === 'Все' || ex.muscle === uiState.pickerMuscle;
+            const matchQ = !query || ex.name.toLowerCase().includes(query);
+            return matchM && matchQ;
+        });
+
+        if (filtered.length === 0) {
+            list.className = 'pb-6';
+            list.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Ничего не найдено. Нажмите «+ Своё», чтобы добавить упражнение.</div>`;
+            return;
+        }
+
+        filtered.forEach(ex => {
+            if (isGrid) {
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl bg-slate-950/90 hover:bg-slate-800/90 border border-slate-800 overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition shadow-md';
+                card.innerHTML = `
+                    <div class="relative w-full h-28 sm:h-32 shrink-0 bg-[#0B1222] overflow-hidden border-b border-slate-800/80">
+                        <div data-thumb-host class="w-full h-full"></div>
+                        <button type="button" data-zoom-btn class="absolute top-1.5 right-1.5 px-2 h-6 rounded-lg bg-slate-950/85 border border-slate-700/80 text-blue-300 text-[10px] font-extrabold flex items-center justify-center">
+                            3D
+                        </button>
+                        <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/85 text-[9px] font-bold text-slate-200">
+                            ${escapeHtml(ex.muscle)}
+                        </span>
+                    </div>
+                    <div class="p-2.5 flex-1 flex flex-col justify-between gap-2 min-h-[74px]">
+                        <div class="text-xs font-bold text-white leading-snug line-clamp-2">${escapeHtml(ex.name)}</div>
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-semibold ${ex.usesWeight ? 'text-sky-400' : 'text-purple-400'}">${ex.usesWeight ? 'С весом' : 'Свой вес'}</span>
+                            <span class="w-6 h-6 rounded-lg bg-blue-500/20 text-blue-300 font-bold text-sm flex items-center justify-center">+</span>
+                        </div>
+                    </div>
+                `;
+                Exercise3DEngine.mountThumb(ex, card.querySelector('[data-thumb-host]'));
+                card.onclick = () => handlePickerExerciseSelected(ex);
+                card.querySelector('[data-zoom-btn]').onclick = (e) => {
+                    e.stopPropagation();
+                    openExercisePhotoModal(ex.id, true);
+                };
+                list.appendChild(card);
+            } else {
+                const row = document.createElement('div');
+                row.className = 'w-full rounded-2xl bg-slate-950/85 hover:bg-slate-800 border border-slate-800 p-2 flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.98] transition';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <button type="button" data-zoom-btn class="w-16 h-12 rounded-xl border border-slate-700/80 overflow-hidden shrink-0 bg-[#0B1222]"></button>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-sm font-bold text-white truncate">${escapeHtml(ex.name)}</div>
+                            <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+                                <span>${escapeHtml(ex.muscle)}</span>
+                                <span>•</span>
+                                <span class="${ex.usesWeight ? 'text-sky-400' : 'text-purple-400'}">${ex.usesWeight ? 'С весом' : 'Свой вес'}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-300 font-bold text-lg flex items-center justify-center shrink-0 mr-1">+</span>
+                `;
+                const zBtn = row.querySelector('[data-zoom-btn]');
+                Exercise3DEngine.mountThumb(ex, zBtn);
+                row.onclick = () => handlePickerExerciseSelected(ex);
+                zBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openExercisePhotoModal(ex.id, true);
+                };
+                list.appendChild(row);
+            }
+        });
+    }
+
+    function renderHistoryTab() {
+        document.getElementById('historyBadgeCount').textContent = String(appState.history.length);
+        const box = document.getElementById('historyListContainer');
+        box.innerHTML = '';
+
+        if (appState.history.length === 0) {
+            box.innerHTML = `
+                <div class="rounded-3xl bg-slate-900/70 border border-slate-800 p-8 text-center">
+                    <div class="text-3xl mb-2">📅</div>
+                    <div class="text-sm font-bold text-white">История пока пуста</div>
+                    <p class="text-xs text-slate-400 mt-1">Завершённые тренировки появятся здесь с расчётом тоннажа и повтором в 1 нажатие.</p>
+                </div>
+            `;
+            return;
+        }
+
+        appState.history.forEach((w, idx) => {
+            const summaryHtml = (w.items || []).map(it => {
+                const bestSet = (it.sets || []).reduce((acc, s) => {
+                    if (!acc || (s.weight || 0) > (acc.weight || 0) || ((s.weight || 0) === (acc.weight || 0) && (s.reps || 0) > (acc.reps || 0))) return s;
+                    return acc;
+                }, null);
+                const bestTxt = bestSet
+                    ? (it.usesWeight && bestSet.weight > 0 ? `${bestSet.weight} кг × ${bestSet.reps}` : `${bestSet.reps} повт.`)
+                    : '';
+                return `
+                    <div class="flex items-center justify-between text-xs py-1 border-b border-slate-800/70 last:border-0">
+                        <span class="text-slate-200 truncate pr-2">${escapeHtml(it.name)} <span class="text-slate-500">(${(it.sets || []).length}×)</span></span>
+                        <span class="font-mono text-emerald-400 shrink-0">${escapeHtml(bestTxt)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const card = document.createElement('div');
+            card.className = 'rounded-2xl bg-slate-900/95 border border-slate-800 p-3.5 space-y-2.5';
+            card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-sm font-extrabold text-white truncate">${escapeHtml(w.name)}</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${formatDateFull(w.finishedAt || w.startedAt)} • ${Math.round((w.durationSec || 60) / 60)} мин</div>
+                    </div>
+                    <button type="button" data-del-w class="w-7 h-7 rounded-lg bg-slate-800 text-slate-500 hover:text-rose-400 text-xs flex items-center justify-center shrink-0">✕</button>
+                </div>
+
+                <div class="flex items-center gap-3 text-[11px] font-mono">
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-bold">${w.totalSets || 0} подходов</span>
+                    <span class="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 font-bold">${(w.totalVolume || 0).toLocaleString('ru-RU')} кг</span>
+                </div>
+
+                <div class="pt-0.5">${summaryHtml}</div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" data-repeat-w class="flex-1 py-2.5 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-200 font-bold text-xs hover:bg-blue-500/30 active:scale-[0.98] transition">
+                        ↻ Повторить
+                    </button>
+                    <button type="button" data-tpl-w class="py-2.5 px-3.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs hover:bg-slate-700 active:scale-[0.98] transition shrink-0">
+                        💾 В шаблон
+                    </button>
+                </div>
+            `;
+
+            card.querySelector('[data-repeat-w]').onclick = () => {
+                if (appState.activeWorkout) {
+                    showToast('Сначала завершите или отмените текущую тренировку');
+                    return;
+                }
+                startWorkout(w.name, w.items);
+            };
+            card.querySelector('[data-tpl-w]').onclick = () => saveItemsAsTemplate(w.name, w.items);
+            card.querySelector('[data-del-w]').onclick = () => {
+                showDialog({
+                    emoji: '🗑️',
+                    title: 'Удалить тренировку?',
+                    bodyHtml: `Запись «<b>${escapeHtml(w.name)}</b>» будет удалена из истории.`,
+                    actions: [
+                        { label: 'Отмена' },
+                        {
+                            label: 'Удалить',
+                            danger: true,
+                            onClick: () => {
+                                appState.history.splice(idx, 1);
+                                saveState();
+                                renderHistoryTab();
+                                renderProgressTab();
+                                showToast('Запись удалена');
+                            }
+                        }
+                    ]
+                });
+            };
+            box.appendChild(card);
+        });
+    }
+
+    function renderProgressTab() {
+        const sel = document.getElementById('progressExerciseSelect');
+        const prevVal = sel.value;
+        sel.innerHTML = '';
+
+        const performedIds = new Set();
+        appState.history.forEach(w => (w.items || []).forEach(it => performedIds.add(it.exerciseId)));
+
+        const sorted = [...appState.exercises].sort((a, b) => {
+            const aHas = performedIds.has(a.id) ? 0 : 1;
+            const bHas = performedIds.has(b.id) ? 0 : 1;
+            return aHas - bHas;
+        });
+
+        sorted.forEach(ex => {
+            const opt = document.createElement('option');
+            opt.value = ex.id;
+            opt.textContent = `${performedIds.has(ex.id) ? '★ ' : ''}${ex.name} (${ex.muscle})`;
+            sel.appendChild(opt);
+        });
+
+        if (prevVal && sorted.some(e => e.id === prevVal)) {
+            sel.value = prevVal;
+        }
+        renderSelectedExerciseProgress();
+    }
+
+    function renderSelectedExerciseProgress() {
+        const exId = document.getElementById('progressExerciseSelect').value;
+        const ex = appState.exercises.find(e => e.id === exId);
+        const points = [];
+
+        for (let i = appState.history.length - 1; i >= 0; i--) {
+            const w = appState.history[i];
+            const item = (w.items || []).find(it => it.exerciseId === exId);
+            if (!item || !item.sets || item.sets.length === 0) continue;
+
+            let maxW = 0;
+            let maxR = 0;
+            item.sets.forEach(s => {
+                const wt = parseFloat(s.weight) || 0;
+                const rp = parseInt(s.reps, 10) || 0;
+                if (wt > maxW) maxW = wt;
+                if (rp > maxR) maxR = rp;
+            });
+
+            points.push({
+                date: w.finishedAt || w.startedAt,
+                maxWeight: maxW,
+                maxReps: maxR,
+                sets: item.sets
+            });
+        }
+
+        const isWeighted = ex ? ex.usesWeight : true;
+        let globalMaxW = 0;
+        let globalMaxR = 0;
+        points.forEach(p => {
+            if (p.maxWeight > globalMaxW) globalMaxW = p.maxWeight;
+            if (p.maxReps > globalMaxR) globalMaxR = p.maxReps;
+        });
+
+        document.getElementById('statMaxWeight').textContent = globalMaxW > 0 ? `${globalMaxW} кг` : '—';
+        document.getElementById('statMaxReps').textContent = globalMaxR > 0 ? String(globalMaxR) : '—';
+        document.getElementById('statSessionsCount').textContent = String(points.length);
+        document.getElementById('chartUnitLabel').textContent = isWeighted && globalMaxW > 0 ? 'Макс. вес (кг)' : 'Макс. повторы';
+
+        const host = document.getElementById('progressChartHost');
+        const logsBox = document.getElementById('progressLogsList');
+        logsBox.innerHTML = '';
+
+        if (points.length === 0) {
+            host.innerHTML = `<div class="text-xs text-slate-500 text-center px-4">По этому упражнению пока нет записей.<br>Завершите тренировку, чтобы увидеть график прогресса.</div>`;
+            return;
+        }
+
+        const values = points.map(p => (isWeighted && globalMaxW > 0 ? p.maxWeight : p.maxReps));
+        const minV = Math.min(...values);
+        const maxV = Math.max(...values);
+        const padV = Math.max(2, (maxV - minV) * 0.2);
+        const lo = Math.max(0, minV - padV);
+        const hi = maxV + padV;
+
+        const W = 320, H = 160, pL = 34, pR = 16, pT = 18, pB = 26;
+        const plotW = W - pL - pR;
+        const plotH = H - pT - pB;
+
+        const coords = values.map((v, idx) => {
+            const x = points.length === 1 ? pL + plotW / 2 : pL + (idx / (points.length - 1)) * plotW;
+            const y = pT + plotH - ((v - lo) / Math.max(0.01, hi - lo)) * plotH;
+            return { x, y, v, label: formatDateShort(points[idx].date) };
+        });
+
+        const poly = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+        const area = `${coords[0].x.toFixed(1)},${(pT + plotH).toFixed(1)} ${poly} ${coords[coords.length - 1].x.toFixed(1)},${(pT + plotH).toFixed(1)}`;
+
+        host.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" class="w-full h-full">
+                <defs>
+                    <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.38"/>
+                        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+                    </linearGradient>
+                </defs>
+                <line x1="${pL}" y1="${pT}" x2="${W - pR}" y2="${pT}" stroke="#1e293b" stroke-dasharray="3 3"/>
+                <line x1="${pL}" y1="${pT + plotH / 2}" x2="${W - pR}" y2="${pT + plotH / 2}" stroke="#1e293b" stroke-dasharray="3 3"/>
+                <line x1="${pL}" y1="${pT + plotH}" x2="${W - pR}" y2="${pT + plotH}" stroke="#334155"/>
+                <text x="${pL - 6}" y="${pT + 4}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${Math.round(hi)}</text>
+                <text x="${pL - 6}" y="${pT + plotH}" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">${Math.round(lo)}</text>
+                ${coords.length > 1 ? `<polygon points="${area}" fill="url(#chartFill)"/>` : ''}
+                ${coords.length > 1 ? `<polyline points="${poly}" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                ${coords.map(c => `
+                    <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#070B14" stroke="#60a5fa" stroke-width="2.5"/>
+                    <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" fill="#e2e8f0" font-size="9" font-weight="700" font-family="monospace">${c.v}</text>
+                    <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="8">${c.label}</text>
+                `).join('')}
+            </svg>
+        `;
+
+        [...points].reverse().slice(0, 6).forEach(pt => {
+            const setsText = pt.sets.map(s => (isWeighted && s.weight > 0 ? `${s.weight}×${s.reps}` : `${s.reps}`)).join(', ');
+            const row = document.createElement('div');
+            row.className = 'rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between gap-2 text-xs';
+            row.innerHTML = `
+                <span class="text-slate-400 shrink-0">${formatDateShort(pt.date)}</span>
+                <span class="font-mono font-bold text-slate-200 truncate">${escapeHtml(setsText)}</span>
+            `;
+            logsBox.appendChild(row);
+        });
+    }
+
+    function renderLibraryTab() {
+        const query = document.getElementById('libSearchInput').value.trim().toLowerCase();
+        renderMuscleChips('libMuscleChips', uiState.libMuscle, (m) => {
+            uiState.libMuscle = m;
+            renderLibraryTab();
+        });
+
+        const box = document.getElementById('libraryListContainer');
+        box.innerHTML = '';
+
+        const filtered = appState.exercises.filter(ex => {
+            const matchM = uiState.libMuscle === 'Все' || ex.muscle === uiState.libMuscle;
+            const matchQ = !query || ex.name.toLowerCase().includes(query);
+            return matchM && matchQ;
+        });
+
+        filtered.forEach(ex => {
+            const isCustom = ex.id.startsWith('custom_');
+            const row = document.createElement('div');
+            row.className = 'rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 flex items-center justify-between gap-2.5';
+            row.innerHTML = `
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <button type="button" data-thumb class="w-16 h-12 rounded-xl border border-slate-700/80 overflow-hidden shrink-0 bg-[#0B1222] active:scale-95 transition"></button>
+                    <div class="min-w-0">
+                        <div class="text-sm font-bold text-white truncate">${escapeHtml(ex.name)}</div>
+                        <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
+                            <span class="text-blue-400 font-semibold">${escapeHtml(ex.muscle)}</span>
+                            <span>•</span>
+                            <span>${ex.usesWeight ? 'С весом' : 'Свой вес'}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-3d class="px-2.5 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-blue-300 active:scale-95 transition">
+                        3D / 📷
+                    </button>
+                    ${isCustom ? `<button type="button" data-del class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-300 text-xs font-bold">✕</button>` : ''}
+                </div>
+            `;
+
+            const thumbBtn = row.querySelector('[data-thumb]');
+            Exercise3DEngine.mountThumb(ex, thumbBtn);
+            thumbBtn.onclick = () => openExercisePhotoModal(ex.id, false);
+            row.querySelector('[data-3d]').onclick = () => openExercisePhotoModal(ex.id, false);
+
+            if (isCustom) {
+                row.querySelector('[data-del]').onclick = () => {
+                    appState.exercises = appState.exercises.filter(e => e.id !== ex.id);
+                    saveState();
+                    renderLibraryTab();
+                    showToast('Упражнение удалено');
+                };
+            }
+            box.appendChild(row);
+        });
+    }
+
+    function openCreateExerciseModal(returnToPicker = false) {
+        uiState.returnToPickerAfterCreate = returnToPicker;
+        uiState.createExUsesWeight = true;
+        uiState.newExPhotoData = null;
+
+        document.getElementById('newExNameInput').value = '';
+        document.getElementById('newExPhotoPreview').innerHTML = '3D';
+        updateCreateExWeightButtons();
+        document.getElementById('modalCreateExercise').classList.remove('hidden');
+    }
+
+    function updateCreateExWeightButtons() {
+        const wBtn = document.getElementById('btnNewExWeighted');
+        const bBtn = document.getElementById('btnNewExBodyweight');
+        if (uiState.createExUsesWeight) {
+            wBtn.className = 'py-2.5 rounded-xl bg-blue-500/20 border border-blue-400 text-blue-300 text-xs font-bold transition';
+            bBtn.className = 'py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-400 text-xs font-bold transition';
+        } else {
+            wBtn.className = 'py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-400 text-xs font-bold transition';
+            bBtn.className = 'py-2.5 rounded-xl bg-purple-500/20 border border-purple-400 text-purple-300 text-xs font-bold transition';
+        }
+    }
+
+    // ==================== 9. ПРИВЯЗКА ВСЕХ СОБЫТИЙ ====================
+    function bindAllEvents() {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.onclick = () => switchTab(btn.dataset.navTab);
+        });
+
+        // Главная кнопка «Начать тренировку» и конструктор шаблонов
+        document.getElementById('btnStartEmptyWorkout').onclick = () => startWorkout();
+        document.getElementById('btnOpenCreateTemplate').onclick = () => openTemplateEditor(null);
+
+        // Активная тренировка
+        document.getElementById('activeWorkoutName').addEventListener('input', (e) => {
+            if (!appState.activeWorkout) return;
+            appState.activeWorkout.name = e.target.value;
+            saveState();
+        });
+        document.getElementById('btnAddExerciseToWorkout').onclick = () => openExercisePicker('workout');
+        document.getElementById('btnSaveActiveAsTemplate').onclick = () => {
+            if (!appState.activeWorkout) return;
+            saveItemsAsTemplate(appState.activeWorkout.name, appState.activeWorkout.items);
+        };
+        document.getElementById('btnFinishWorkout').onclick = finishActiveWorkout;
+        document.getElementById('btnCancelWorkout').onclick = () => {
+            showDialog({
+                emoji: '⚠️',
+                title: 'Отменить тренировку?',
+                bodyHtml: 'Текущие несохранённые подходы будут сброшены.',
+                actions: [
+                    { label: 'Продолжить' },
+                    {
+                        label: 'Отменить',
+                        danger: true,
+                        onClick: () => {
+                            appState.activeWorkout = null;
+                            clearInterval(workoutClockInterval);
+                            stopRestTimer();
+                            saveState();
+                            renderWorkoutTab();
+                            showToast('Тренировка отменена');
+                        }
+                    }
+                ]
+            });
+        };
+
+        // Конструктор шаблонов
+        document.getElementById('btnCloseTemplateEditor').onclick = () => {
+            uiState.editingTemplate = null;
+            document.getElementById('modalTemplateEditor').classList.add('hidden');
+        };
+        document.getElementById('btnAddExToTemplate').onclick = () => openExercisePicker('template');
+        document.getElementById('btnSaveTemplate').onclick = () => {
+            const draft = uiState.editingTemplate;
+            if (!draft) return;
+            const name = document.getElementById('tplNameInput').value.trim();
+            const tag = document.getElementById('tplTagInput').value.trim() || 'Мой шаблон';
+            if (!name) { showToast('Введите название программы'); return; }
+            if (draft.items.length === 0) { showToast('Добавьте хотя бы 1 упражнение'); return; }
+
+            const saved = {
+                id: draft.id,
+                name,
+                tag,
+                color: draft.color,
+                items: draft.items.map(it => ({
+                    exerciseId: it.exerciseId,
+                    sets: Math.max(1, Math.min(12, parseInt(it.sets, 10) || 3)),
+                    targetReps: it.targetReps != null ? String(it.targetReps) : ''
+                }))
+            };
+            const idx = appState.templates.findIndex(t => t.id === saved.id);
+            if (idx >= 0) appState.templates[idx] = saved;
+            else appState.templates.unshift(saved);
+
+            saveState();
+            uiState.editingTemplate = null;
+            document.getElementById('modalTemplateEditor').classList.add('hidden');
+            renderIdleStatsAndTemplates();
+            showToast(`Программа «${name}» сохранена!`);
+        };
+        document.getElementById('btnDeleteTemplate').onclick = () => {
+            const draft = uiState.editingTemplate;
+            if (!draft) return;
+            showDialog({
+                emoji: '🗑️',
+                title: 'Удалить программу?',
+                bodyHtml: `Шаблон «<b>${escapeHtml(draft.name || 'Программа')}</b>» будет удалён.`,
+                actions: [
+                    { label: 'Отмена' },
+                    {
+                        label: 'Удалить',
+                        danger: true,
+                        onClick: () => {
+                            appState.templates = appState.templates.filter(t => t.id !== draft.id);
+                            uiState.editingTemplate = null;
+                            saveState();
+                            document.getElementById('modalTemplateEditor').classList.add('hidden');
+                            renderIdleStatsAndTemplates();
+                            showToast('Шаблон удалён');
+                        }
+                    }
+                ]
+            });
+        };
+
+        // Пикер упражнений
+        document.getElementById('btnClosePicker').onclick = () => {
+            document.getElementById('modalPickExercise').classList.add('hidden');
+        };
+        document.getElementById('pickerSearchInput').addEventListener('input', renderPickerList);
+        document.getElementById('btnTogglePickerView').onclick = () => {
+            uiState.pickerViewMode = uiState.pickerViewMode === 'grid' ? 'list' : 'grid';
+            renderPickerList();
+        };
+        document.getElementById('btnCreateNewFromPicker').onclick = () => openCreateExerciseModal(true);
+
+        // Модалка 3D / фото упражнения
+        document.getElementById('btnClosePhotoModal').onclick = () => {
+            Exercise3DEngine.stopInteractive();
+            document.getElementById('modalExercisePhoto').classList.add('hidden');
+        };
+        document.getElementById('btnUploadPhotoForExercise').onclick = () => {
+            if (uiState.photoModalExerciseId) triggerPhotoFilePicker(uiState.photoModalExerciseId);
+        };
+        document.getElementById('btnRestoreDefaultDiagram').onclick = () => {
+            const ex = appState.exercises.find(e => e.id === uiState.photoModalExerciseId);
+            if (!ex) return;
+            delete ex.photo;
+            saveState();
+            openExercisePhotoModal(ex.id, uiState.photoModalAllowAdd);
+            if (uiState.currentTab === 'library') renderLibraryTab();
+            if (appState.activeWorkout) renderActiveExercises();
+            if (!document.getElementById('modalPickExercise').classList.contains('hidden')) renderPickerList();
+            if (uiState.editingTemplate) renderTemplateEditorItems();
+            showToast('Возвращена 3D-модель упражнения');
+        };
+
+        document.getElementById('btnAddFromPhotoModal').onclick = () => {
+            const ex = appState.exercises.find(e => e.id === uiState.photoModalExerciseId);
+            if (!ex) return;
+            Exercise3DEngine.stopInteractive();
+            document.getElementById('modalExercisePhoto').classList.add('hidden');
+            handlePickerExerciseSelected(ex);
+        };
+
+        document.getElementById('exercisePhotoFileInput').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            compressPhotoFile(file, (dataUrl) => {
+                if (uiState.photoUploadTarget === 'new_exercise') {
+                    uiState.newExPhotoData = dataUrl;
+                    document.getElementById('newExPhotoPreview').innerHTML = `<img src="${dataUrl}" alt="Фото" class="w-full h-full object-cover block">`;
+                    showToast('Фото прикреплено');
+                    return;
+                }
+                const ex = appState.exercises.find(item => item.id === uiState.photoUploadTarget);
+                if (!ex) return;
+                ex.photo = dataUrl;
+                saveState();
+                if (!document.getElementById('modalExercisePhoto').classList.contains('hidden') && uiState.photoModalExerciseId === ex.id) {
+                    openExercisePhotoModal(ex.id, uiState.photoModalAllowAdd);
+                }
+                if (uiState.currentTab === 'library') renderLibraryTab();
+                if (appState.activeWorkout) renderActiveExercises();
+                if (!document.getElementById('modalPickExercise').classList.contains('hidden')) renderPickerList();
+                if (uiState.editingTemplate) renderTemplateEditorItems();
+                showToast('Фото тренажёра сохранено!');
+            });
+        });
+
+        // Создание своего упражнения
+        document.getElementById('btnOpenCreateExercise').onclick = () => openCreateExerciseModal(false);
+        document.getElementById('btnCloseCreateExercise').onclick = () => {
+            document.getElementById('modalCreateExercise').classList.add('hidden');
+        };
+        document.getElementById('btnNewExWeighted').onclick = () => {
+            uiState.createExUsesWeight = true;
+            updateCreateExWeightButtons();
+        };
+        document.getElementById('btnNewExBodyweight').onclick = () => {
+            uiState.createExUsesWeight = false;
+            updateCreateExWeightButtons();
+        };
+        document.getElementById('btnPickNewExPhoto').onclick = () => triggerPhotoFilePicker('new_exercise');
+        document.getElementById('btnSaveNewExercise').onclick = () => {
+            const name = document.getElementById('newExNameInput').value.trim();
+            const muscle = document.getElementById('newExMuscleSelect').value || 'Всё тело';
+            if (!name) {
+                showToast('Введите название упражнения');
+                return;
+            }
+            const newEx = {
+                id: `custom_${Date.now()}`,
+                name,
+                muscle,
+                usesWeight: uiState.createExUsesWeight
+            };
+            if (uiState.newExPhotoData) {
+                newEx.photo = uiState.newExPhotoData;
+            }
+            appState.exercises.unshift(newEx);
+            saveState();
+            document.getElementById('modalCreateExercise').classList.add('hidden');
+            if (uiState.returnToPickerAfterCreate) {
+                handlePickerExerciseSelected(newEx);
+            } else {
+                renderLibraryTab();
+                showToast(`Упражнение «${name}» добавлено`);
+            }
+        };
+
+        // Поиск в базе и выбор упражнения на вкладке прогресса
+        document.getElementById('libSearchInput').addEventListener('input', renderLibraryTab);
+        document.getElementById('progressExerciseSelect').addEventListener('change', renderSelectedExerciseProgress);
+
+        // Таймер отдыха
+        document.getElementById('btnHeaderRestTimer').onclick = () => {
+            document.getElementById('chkAutoRest').checked = !!appState.settings.autoRest;
+            updateRestUI();
+            document.getElementById('modalRestTimer').classList.remove('hidden');
+        };
+        document.getElementById('btnCloseRestModal').onclick = () => {
+            document.getElementById('modalRestTimer').classList.add('hidden');
+        };
+        document.querySelectorAll('.rest-preset-btn').forEach(btn => {
+            btn.onclick = () => {
+                const sec = parseInt(btn.dataset.restPreset, 10) || 90;
+                appState.settings.defaultRestSec = sec;
+                saveState();
+                startRestTimer(sec);
+            };
+        });
+        document.getElementById('btnRestMinus15').onclick = () => {
+            restTimer.remaining = Math.max(5, restTimer.remaining - 15);
+            updateRestUI();
+        };
+        document.getElementById('btnRestPlus15').onclick = () => {
+            restTimer.remaining = Math.min(600, restTimer.remaining + 15);
+            updateRestUI();
+        };
+        document.getElementById('btnRestToggleRun').onclick = () => {
+            if (restTimer.running) stopRestTimer();
+            else startRestTimer();
+        };
+        document.getElementById('chkAutoRest').addEventListener('change', (e) => {
+            appState.settings.autoRest = !!e.target.checked;
+            saveState();
+        });
+
+        // Резервная копия (JSON)
+        document.getElementById('btnOpenBackup').onclick = () => {
+            document.getElementById('restoreBackupTextarea').value = '';
+            document.getElementById('modalBackup').classList.remove('hidden');
+        };
+        document.getElementById('btnCloseBackup').onclick = () => {
+            document.getElementById('modalBackup').classList.add('hidden');
+        };
+        document.getElementById('btnCopyBackup').onclick = () => {
+            try {
+                const payload = JSON.stringify({
+                    exercises: appState.exercises,
+                    templates: appState.templates,
+                    history: appState.history,
+                    settings: appState.settings
+                });
+                const ta = document.createElement('textarea');
+                ta.value = payload;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(ok ? 'Резервная копия скопирована!' : 'Не удалось скопировать');
+            } catch (_) {
+                showToast('Ошибка при копировании бэкапа');
+            }
+        };
+        document.getElementById('btnRestoreBackup').onclick = () => {
+            const raw = document.getElementById('restoreBackupTextarea').value.trim();
+            if (!raw) {
+                showToast('Вставьте JSON в поле выше');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+                if (Array.isArray(parsed.exercises) && parsed.exercises.length > 0) appState.exercises = parsed.exercises;
+                if (Array.isArray(parsed.templates) && parsed.templates.length > 0) appState.templates = parsed.templates;
+                if (Array.isArray(parsed.history)) appState.history = parsed.history;
+                if (parsed.settings) appState.settings = { ...appState.settings, ...parsed.settings };
+                saveState();
+                document.getElementById('modalBackup').classList.add('hidden');
+                renderWorkoutTab();
+                renderHistoryTab();
+                renderProgressTab();
+                renderLibraryTab();
+                showToast('Данные успешно восстановлены!');
+            } catch (_) {
+                showToast('Ошибка: некорректный формат JSON');
+            }
+        };
+    }
+
+    // ==================== 9.5. PWA-МАНИФЕСТ, ИКОНКИ И ПОЛНОЭКРАННЫЙ РЕЖИМ ====================
+    let deferredInstallPrompt = null;
+
+    /**
+     * Процедурно рисует чёткую PNG-иконку приложения (192x192 и 512x512)
+     * с учётом безопасной зоны для круглой обрезки Android (maskable).
+     */
+    function generatePwaIconDataUrl(size) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+
+        // Тёмный фон на весь квадрат (без прозрачных краёв для maskable-иконки Android)
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, '#0F172A');
+        bgGrad.addColorStop(1, '#070B14');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Мягкое синее свечение в центре
+        const glow = ctx.createRadialGradient(cx, cy, size * 0.05, cx, cy, size * 0.44);
+        glow.addColorStop(0, 'rgba(59, 130, 246, 0.42)');
+        glow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.44, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Акцентное кольцо внутри безопасной зоны (72% диаметра)
+        ctx.strokeStyle = '#3B82F6';
+        ctx.lineWidth = Math.max(4, size * 0.032);
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Стилизованная гантель в центре
+        const drawRoundRect = (x, y, w, h, r, fill) => {
+            ctx.fillStyle = fill;
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+            ctx.fill();
+        };
+
+        // Гриф
+        drawRoundRect(cx - size * 0.22, cy - size * 0.032, size * 0.44, size * 0.064, size * 0.03, '#F8FAFC');
+        // Внутренние блины
+        drawRoundRect(cx - size * 0.21, cy - size * 0.13, size * 0.072, size * 0.26, size * 0.028, '#60A5FA');
+        drawRoundRect(cx + size * 0.138, cy - size * 0.13, size * 0.072, size * 0.26, size * 0.028, '#60A5FA');
+        // Внешние блины
+        drawRoundRect(cx - size * 0.275, cy - size * 0.085, size * 0.048, size * 0.17, size * 0.02, '#3B82F6');
+        drawRoundRect(cx + size * 0.227, cy - size * 0.085, size * 0.048, size * 0.17, size * 0.02, '#3B82F6');
+
+        // Подпись GymLog внизу кольца
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = `900 ${Math.round(size * 0.085)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('GYM', cx, cy + size * 0.215);
+
+        return c.toDataURL('image/png');
+    }
+
+    function initPwaSupport() {
+        try {
+            const icon192 = generatePwaIconDataUrl(192);
+            const icon512 = generatePwaIconDataUrl(512);
+
+            // Обновляем иконки для iOS и Android
+            const appleLink = document.getElementById('pwaAppleIcon');
+            if (appleLink) appleLink.href = icon192;
+
+            const pngIcon = document.createElement('link');
+            pngIcon.rel = 'icon';
+            pngIcon.type = 'image/png';
+            pngIcon.sizes = '192x192';
+            pngIcon.href = icon192;
+            document.head.appendChild(pngIcon);
+
+            // Формируем Web App Manifest для запуска без адресной строки (standalone)
+            const isWebOrigin = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+            const manifest = {
+                name: 'GymLog — Трекер тренировок',
+                short_name: 'GymLog',
+                description: 'Дневник силовых тренировок с 3D-упражнениями и шаблонами',
+                display: 'standalone',
+                display_override: ['standalone', 'minimal-ui'],
+                orientation: 'portrait',
+                background_color: '#070B14',
+                theme_color: '#070B14',
+                icons: [
+                    { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+                ]
+            };
+
+            if (isWebOrigin) {
+                manifest.start_url = window.location.href.split('#')[0];
+                manifest.scope = new URL('./', window.location.href).href;
+            }
+
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(blob);
+
+            const oldManifest = document.getElementById('pwaManifestLink');
+            if (oldManifest) oldManifest.remove();
+
+            const manifestLink = document.createElement('link');
+            manifestLink.id = 'pwaManifestLink';
+            manifestLink.rel = 'manifest';
+            manifestLink.href = manifestUrl;
+            document.head.appendChild(manifestLink);
+
+            // Перехват системного приглашения на установку в Google Chrome
+            const installBtn = document.getElementById('btnInstallPwa');
+            const isAlreadyStandalone =
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                window.navigator.standalone === true;
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                if (installBtn && !isAlreadyStandalone) {
+                    installBtn.classList.remove('hidden');
+                }
+            });
+
+            if (installBtn) {
+                installBtn.onclick = async () => {
+                    if (!deferredInstallPrompt) {
+                        showToast('Откройте меню Chrome (⋮) → «Добавить на главный экран»');
+                        return;
+                    }
+                    try {
+                        deferredInstallPrompt.prompt();
+                        const choice = await deferredInstallPrompt.userChoice;
+                        if (choice && choice.outcome === 'accepted') {
+                            installBtn.classList.add('hidden');
+                            showToast('GymLog устанавливается на главный экран...');
+                        }
+                        deferredInstallPrompt = null;
+                    } catch (_) {}
+                };
+            }
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                if (installBtn) installBtn.classList.add('hidden');
+                showToast('GymLog установлен как отдельное приложение!');
+            });
+        } catch (err) {
+            console.warn('PWA init skipped:', err);
+        }
+    }
+
+    // ==================== 10. ЗАПУСК ПРИЛОЖЕНИЯ ====================
+    function initApp() {
+        try {
+            loadState();
+            initPwaSupport();
+            bindAllEvents();
+            restTimer.remaining = appState.settings.defaultRestSec || 90;
+            updateRestUI();
+            switchTab('workout');
+        } catch (err) {
+            console.error('GymLog init error:', err);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+        initApp();
+    }
+})();
+</script>
+</body>
+</html>
